@@ -4,7 +4,7 @@ import { Layout } from '../../components/layout/Layout';
 import { Franchise } from '../../_pages/Franchise';
 
 export const metadata: Metadata = {
-  title: 'Franchise & Bayilik Başvurusu | Yaman Filo Manisa',
+  title: 'Araç Kiralama Bayilik Başvurusu',
   description:
     'Yaman Filo ailesine katılın! Manisa ve çevre iller için araç kiralama franchise (bayilik) başvuru formunu doldurarak kendi işinizin sahibi olun.',
   alternates: {

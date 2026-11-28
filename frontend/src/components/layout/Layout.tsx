@@ -87,7 +87,7 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                         {!isAdmin ? (
                             <>
                                 {[
-                                    { label: 'Araçlar', to: '/#fleet' },
+                                    { label: 'Araçlar', to: '/araclar' },
                                     ...(hasSaleCars ? [{ label: '2. El Satış', to: '/ikinci-el' }] : []),
                                     { label: 'Rezervasyonum', to: '/rezervasyonum' },
                                     ...(franchiseEnabled ? [{ label: 'Bayilik', to: '/bayilik' }] : []),
@@ -167,7 +167,7 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                         {!isAdmin ? (
                             <>
                                 {[
-                                    { label: 'Araç Filosu', to: '/#fleet' },
+                                    { label: 'Araç Filosu', to: '/araclar' },
                                     ...(hasSaleCars ? [{ label: '2. El Satış', to: '/ikinci-el' }] : []),
                                     { label: 'Rezervasyon Sorgula', to: '/rezervasyonum' },
                                     ...(franchiseEnabled ? [{ label: 'Bayilik', to: '/bayilik' }] : []),

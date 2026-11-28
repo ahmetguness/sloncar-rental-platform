@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState, useRef, useMemo } from 'react';
+import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import DatePicker, { registerLocale } from 'react-datepicker';
 import { tr } from 'date-fns/locale/tr';
@@ -19,13 +20,17 @@ import { optimizeCloudinaryUrl } from '../utils/cloudinaryOptimize';
 // Register Turkish locale
 registerLocale('tr', tr);
 
-export const Home = () => {
+type HomeProps = {
+    initialFleet?: { cars: Car[]; pagination: { total: number; totalPages: number } };
+};
+
+export const Home = ({ initialFleet }: HomeProps) => {
     const location = usePathname();
-    const [cars, setCars] = useState<Car[]>([]);
+    const [cars, setCars] = useState<Car[]>(initialFleet?.cars ?? []);
     const [brands, setBrands] = useState<{ id: string; name: string; logoUrl: string }[]>([]);
     const [categories, setCategories] = useState<string[]>([]);
     const [branches, setBranches] = useState<{ id: string; name: string; city: string }[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(!initialFleet);
     const [filters, setFilters] = useState({
         brand: '',
         category: '',
@@ -39,7 +44,7 @@ export const Home = () => {
     const [secondaryCampaign, setSecondaryCampaign] = useState<Campaign | null>(null);
     const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
     const [page, setPage] = useState(1);
-    const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+    const [pagination, setPagination] = useState(initialFleet?.pagination ?? { total: 0, totalPages: 1 });
     const scrollContainerRef = useRef<HTMLDivElement>(null);
     const [isPaused, setIsPaused] = useState(false);
     const animationRef = useRef<number | null>(null);
@@ -290,7 +295,7 @@ export const Home = () => {
     };
 
     useEffect(() => {
-        fetchCars(1, false);
+        if (!initialFleet) fetchCars(1, false);
         fetchBrands();
         fetchSecondaryCampaign();
     }, []);
@@ -382,9 +387,9 @@ export const Home = () => {
                     <div className="w-full lg:w-1/2 space-y-6 sm:space-y-10 text-center lg:text-left animate-fade-in-up mt-4 sm:mt-0">
                         <div className="space-y-4">
                             <h1 className="text-3xl sm:text-5xl md:text-7xl xl:text-8xl font-black text-[#111111] tracking-tighter leading-[0.9]">
-                                <span className="block">Yaman Filo Araç Kiralama</span>
+                                <span className="block">Manisa Araç Kiralama</span>
                                 <span className="block text-primary-500 relative">
-                                    Manisa Rent A Car Hizmetleri
+                                    Yaman Filo
                                     <span className="absolute -bottom-2 left-0 w-1/5 h-1.5 bg-primary-500 rounded-full" />
                                 </span>
                             </h1>
@@ -392,16 +397,16 @@ export const Home = () => {
 
                         <div className="space-y-8">
                             <p className="text-base sm:text-lg md:text-xl text-[#777777] max-w-lg mx-auto lg:mx-0 leading-relaxed font-medium">
-                                Yaman Filo, Manisa'da araç kiralama hizmeti sunan güvenilir bir firmadır. Günlük araç kiralama, uzun dönem filo kiralama ve ekonomik araç seçenekleriyle müşterilerine profesyonel çözümler sunar.
+                                Manisa’da günlük araç kiralama ve uzun dönem filo kiralama seçeneklerini inceleyin. Kiralama tarihlerinizi seçerek uygun araçları karşılaştırın veya Şehzadeler’deki ofisimize ulaşın.
                             </p>
 
                             <div className="flex justify-center lg:justify-start">
-                                <Button
-                                    onClick={() => document.getElementById('fleet')?.scrollIntoView({ behavior: 'smooth' })}
+                                <Link
+                                    href="/araclar"
                                     className="bg-primary-500 text-white border-2 border-primary-500 px-10 py-5 rounded-2xl font-black text-base shadow-lg shadow-primary-500/20 hover:bg-primary-600 hover:shadow-xl hover:shadow-primary-500/30 transition-all duration-500 tracking-widest"
                                 >
                                     ARAÇLARI İNCELE
-                                </Button>
+                                </Link>
                             </div>
                         </div>
                     </div>
@@ -535,9 +540,9 @@ export const Home = () => {
             <div className="md:hidden relative z-20 px-4 pt-28">
                 <div className="bg-white rounded-[2.5rem] border border-[#E5E5E5] shadow-[0_15px_50px_-15px_rgba(0,0,0,0.1)] p-6 space-y-5">
                     <div className="flex items-center justify-between pb-3 border-b border-gray-100">
-                        <h3 className="text-base font-black text-[#111111] tracking-tight uppercase flex items-center gap-2">
-                            <Sparkles className="w-4 h-4 text-primary-500 animate-pulse" /> Araç Kiralama
-                        </h3>
+                        <h1 className="text-base font-black text-[#111111] tracking-tight uppercase flex items-center gap-2">
+                            <Sparkles className="w-4 h-4 text-primary-500 animate-pulse" /> Manisa Araç Kiralama
+                        </h1>
                         {Object.values(filters).some(x => x !== '') && (
                             <button
                                 onClick={resetFilters}
@@ -770,7 +775,23 @@ export const Home = () => {
                 </div>
             </div>
 
-            {/* Car Grid */}
+            <section className="container mx-auto px-4 pt-12 sm:px-6">
+                <div className="grid gap-6 rounded-2xl border border-gray-200 bg-white p-6 md:grid-cols-2">
+                    <div className="space-y-2">
+                        <h2 className="text-xl font-bold text-[#111111]">Manisa’da günlük ve uzun dönem kiralama</h2>
+                        <p className="text-gray-700">
+                            Günlük kiralama için tarihlerinizi seçip araçların fiyatlarını ve sürücü koşullarını inceleyin.
+                            Uzun dönem filo kiralama teklifi için kullanım sürenizi ve araç ihtiyacınızı bizimle paylaşın.
+                        </p>
+                    </div>
+                    <div className="space-y-2">
+                        <h2 className="text-xl font-bold text-[#111111]">Şehzadeler, Manisa ofisi</h2>
+                        <p className="text-gray-700">Arda Mahallesi, 3202 Sokak No. 7/C, Şehzadeler, Manisa</p>
+                        <a href="tel:+902362573232" className="font-semibold text-primary-600 hover:underline">0236 257 32 32</a>
+                    </div>
+                </div>
+            </section>
+
             <section id="fleet" className="container mx-auto px-4 sm:px-6 pt-12 scroll-mt-24 relative">
                 <div className="absolute top-1/2 left-0 w-64 h-64 md:w-[500px] md:h-[500px] bg-primary-500/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
                 <div className="absolute bottom-0 right-0 w-64 h-64 md:w-[500px] md:h-[500px] bg-primary-500/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
@@ -787,6 +808,9 @@ export const Home = () => {
                         </div>
                         <div className="h-1 w-20 bg-gradient-to-r from-primary-500 to-transparent mt-2 rounded-full" />
                     </div>
+                    <Link href="/araclar" className="ml-4 text-right text-sm font-semibold text-primary-600 hover:underline">
+                        Tüm kiralık araçlar
+                    </Link>
                 </div>
 
                 {loading && cars.length === 0 ? (

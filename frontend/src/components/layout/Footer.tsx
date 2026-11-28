@@ -49,7 +49,7 @@ export const Footer = () => {
                     </h4>
                     <ul className="space-y-4">
                         {[
-                            { label: 'Araç Filosu', to: '/#fleet' },
+                            { label: 'Araç Filosu', to: '/araclar' },
                             ...(franchiseEnabled ? [{ label: 'Bayilik', to: '/bayilik' }] : []),
                             { label: 'Hakkımızda', to: '/hakkimizda' },
                         ].map((link, idx) => (

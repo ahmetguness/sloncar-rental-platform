@@ -2,39 +2,7 @@ import { MetadataRoute } from 'next';
 
 export default function robots(): MetadataRoute.Robots {
   return {
-    rules: [
-      {
-        userAgent: '*',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/profil/',
-          '/api/',
-          '/rezervasyonum/',
-          '/giris/',
-          '/sifre-sifirla/',
-          '/sifremi-unuttum/',
-          '/eposta-dogrula/',
-          '/rezervasyon/',
-        ],
-      },
-      {
-        userAgent: 'Googlebot',
-        allow: '/',
-        disallow: [
-          '/admin/',
-          '/profil/',
-          '/api/',
-          '/rezervasyonum/',
-          '/giris/',
-          '/sifre-sifirla/',
-          '/sifremi-unuttum/',
-          '/eposta-dogrula/',
-          '/rezervasyon/',
-        ],
-      },
-    ],
+    rules: { userAgent: '*', disallow: '/api/' },
     sitemap: 'https://yamanfilo.com/sitemap.xml',
-    host: 'https://yamanfilo.com',
   };
 }

@@ -12,6 +12,7 @@ import { optimizeCloudinaryUrl } from '../utils/cloudinaryOptimize';
 interface CarCardProps {
     car: Car;
     brandLogoUrl?: string;
+    detailLink?: boolean;
     searchParams?: {
         pickupDate?: string;
         dropoffDate?: string;
@@ -98,7 +99,7 @@ const CarImageCarousel = ({ images, alt }: { images: string[], alt: string }) =>
     );
 };
 
-export const CarCard = ({ car, brandLogoUrl, searchParams }: CarCardProps) => {
+export const CarCard = ({ car, brandLogoUrl, searchParams, detailLink }: CarCardProps) => {
     const seats = car.seats ?? 5;
     const largeLuggage = car.largeLuggage ?? 1;
     const smallLuggage = car.smallLuggage ?? 1;
@@ -111,7 +112,7 @@ export const CarCard = ({ car, brandLogoUrl, searchParams }: CarCardProps) => {
     return (
         <Link
             href={{
-                pathname: `/rezervasyon/${car.id}`,
+                pathname: detailLink ? `/arac/${car.id}` : `/rezervasyon/${car.id}`,
                 query: searchParams ? Object.fromEntries(
                     Object.entries(searchParams).filter(([, v]) => v !== undefined && v !== '')
                 ) : undefined
@@ -174,7 +175,7 @@ export const CarCard = ({ car, brandLogoUrl, searchParams }: CarCardProps) => {
                     </div>
                 </div>
                 <span className="inline-flex items-center gap-1.5 bg-primary-500 hover:bg-primary-600 text-white text-xs font-bold px-5 py-2.5 rounded-full transition-colors whitespace-nowrap">
-                    Hemen Kirala
+                    {detailLink ? 'Aracı İncele' : 'Hemen Kirala'}
                     <ArrowRight size={14} className="group-hover:translate-x-0.5 transition-transform" />
                 </span>
             </div>

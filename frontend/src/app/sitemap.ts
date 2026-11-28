@@ -1,77 +1,22 @@
-import { MetadataRoute } from 'next';
+import type { MetadataRoute } from 'next';
+import { getPublicCars } from '../services/publicCars';
 
 const BASE_URL = 'https://yamanfilo.com';
-const API_URL = 'https://yamanfilo.com/api';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Static public routes
-  const staticRoutes: MetadataRoute.Sitemap = [
-    {
-      url: BASE_URL,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 1.0,
-    },
-    {
-      url: `${BASE_URL}/ikinci-el`,
-      lastModified: new Date(),
-      changeFrequency: 'daily',
-      priority: 0.9,
-    },
-    {
-      url: `${BASE_URL}/bayilik`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    },
-    {
-      url: `${BASE_URL}/hakkimizda`,
-      lastModified: new Date(),
-      changeFrequency: 'monthly',
-      priority: 0.6,
-    },
-  ];
+  const staticRoutes = ['/', '/araclar', '/ikinci-el', '/bayilik', '/hakkimizda']
+    .map((path) => ({ url: `${BASE_URL}${path}` }));
 
-  // Dynamic car detail pages
-  let dynamicRoutes: MetadataRoute.Sitemap = [];
-
-  try {
-    const res = await fetch(`${API_URL}/cars?page=1&limit=100`, {
-      next: { revalidate: 3600 },
-    });
-
-    if (!res.ok) {
-      throw new Error(`Cars fetch failed: ${res.status}`);
-    }
-
-    const json = await res.json();
-
-    // farklı response formatlarına karşı güvenli parse
-    const cars =
-      json?.data?.items ||
-      json?.data ||
-      json?.cars ||
-      [];
-
-    dynamicRoutes = cars
-      .filter(
-        (car: any) => car?.id
-      )
-      .map((car: any) => {
-        const isForSale =
-          car?.type === 'SALE' ||
-          car?.category === 'SECOND_HAND' ||
-          car?.salePrice;
-        return {
-          url: `${BASE_URL}/arac/${car.id}`,
-          lastModified: new Date(car?.updatedAt || Date.now()),
-          changeFrequency: 'weekly' as const,
-          priority: isForSale ? 0.8 : 0.7,
-        };
-      });
-  } catch (error) {
+  const cars = await getPublicCars().catch((error: unknown) => {
     console.error('Sitemap: car fetch failed', error);
-  }
+    return [];
+  });
 
-  return [...staticRoutes, ...dynamicRoutes];
+  return [
+    ...staticRoutes,
+    ...cars.map((car) => ({
+      url: `${BASE_URL}/arac/${car.id}`,
+      lastModified: car.updatedAt,
+    })),
+  ];
 }
