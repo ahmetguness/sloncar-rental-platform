@@ -1,6 +1,10 @@
 import type { Car } from './types';
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'https://yamanfilo.com/api';
+// The browser can use a relative proxy path, but server fetch needs an origin.
+export const publicCarsApiUrl = new URL(
+  process.env.NEXT_PUBLIC_API_URL?.trim() || '/api',
+  'https://yamanfilo.com',
+).href.replace(/\/+$/, '');
 
 type PublicCar = Car & { updatedAt?: string };
 
@@ -8,7 +12,7 @@ export async function getPublicCarsPage(page: number, limit: number, type?: Car[
   const query = new URLSearchParams({ page: String(page), limit: String(limit) });
   if (type) query.set('type', type);
 
-  const response = await fetch(`${apiUrl}/cars?${query}`, {
+  const response = await fetch(`${publicCarsApiUrl}/cars?${query}`, {
     next: { revalidate: 300 },
     signal: AbortSignal.timeout(8000),
   });

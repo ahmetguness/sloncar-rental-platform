@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { ArrowLeft, Briefcase, CalendarDays, Cog, Fuel, IdCard, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { CarDetail } from '../../../_pages/CarDetail';
 import { ImageCarousel } from '../../../components/ui/ImageCarousel';
+import { publicCarsApiUrl } from '../../../services/publicCars';
 import type { Car } from '../../../services/types';
 import { translateCategory, translateFuel } from '../../../utils/translate';
 
@@ -12,10 +13,8 @@ type Props = {
   params: Promise<{ id: string }>;
 };
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || 'https://yamanfilo.com/api';
-
 const fetchCar = cache(async (id: string): Promise<Car> => {
-  const res = await fetch(`${API_URL}/cars/${encodeURIComponent(id)}`, {
+  const res = await fetch(`${publicCarsApiUrl}/cars/${encodeURIComponent(id)}`, {
     next: { revalidate: 300 },
     signal: AbortSignal.timeout(8000),
   });
