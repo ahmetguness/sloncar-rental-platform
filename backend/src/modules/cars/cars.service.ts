@@ -67,13 +67,15 @@ export async function listCars(query: CarQueryInput): Promise<PaginatedResponse<
     if ((type === 'RENTAL' || !type) && query.pickupDate && query.dropoffDate) {
         where.bookings = {
             none: {
+                pickupDate: { lt: query.dropoffDate },
+                dropoffDate: { gt: query.pickupDate },
+                status: { in: ['RESERVED', 'ACTIVE'] },
                 OR: [
-                    {
-                        pickupDate: { lte: query.dropoffDate },
-                        dropoffDate: { gte: query.pickupDate },
-                        status: { in: ['RESERVED', 'ACTIVE'] }
-                    }
-                ]
+                    { status: 'ACTIVE' },
+                    { paymentStatus: { not: 'UNPAID' } },
+                    { expiresAt: null },
+                    { expiresAt: { gte: new Date() } },
+                ],
             }
         };
     }

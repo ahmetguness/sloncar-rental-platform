@@ -360,6 +360,9 @@ export const Login = () => {
                                 Zaten hesabınız var mı?{' '}
                                 <button type="button" onClick={() => setTab('login')} className="text-primary-500 font-bold hover:underline">Giriş Yap</button>
                             </p>
+                            <p className="text-xs text-[#777777]">
+                                Kişisel verileriniz hakkında <Link href="/sozlesmeler/kvkk" className="font-bold text-primary-600 hover:underline">KVKK metnini</Link> okuyabilirsiniz.
+                            </p>
                         </form>
                         )
                     )}

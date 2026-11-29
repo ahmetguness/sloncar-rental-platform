@@ -11,7 +11,7 @@ import type { Car } from '../services/types';
 import { CarCard } from '../components/CarCard';
 import { Input } from '../components/ui/Input';
 import { Button } from '../components/ui/Button';
-import { Loader2, Search, Plus, Minus, ChevronLeft, ChevronRight, Sparkles, MapPin, RotateCcw, Target, Rocket, Shield, Users, Award, TrendingUp, Briefcase, Calendar, Clock } from 'lucide-react';
+import { Loader2, Search, Plus, Minus, ChevronLeft, ChevronRight, Sparkles, MapPin, RotateCcw, Shield, Award, Calendar, Clock } from 'lucide-react';
 import { CampaignCarousel } from '../components/CampaignCarousel';
 import { campaignService } from '../services/campaign.service';
 import type { Campaign } from '../services/campaign.service';
@@ -495,6 +495,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                 <label className="text-[10px] font-black text-[#777777] uppercase tracking-widest pl-1">Marka / Model</label>
                                 <Input
                                     name="brand"
+                                    aria-label="Marka veya model"
                                     placeholder="Örn: Mercedes"
                                     value={filters.brand}
                                     onChange={handleFilterChange}
@@ -505,6 +506,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                 <label className="text-[10px] font-black text-[#777777] uppercase tracking-widest pl-1">Kategori</label>
                                 <select
                                     name="category"
+                                    aria-label="Araç kategorisi"
                                     className="w-full h-14 px-4 bg-[#F5F5F5] border border-[#E5E5E5] rounded-2xl text-[#111111] focus:border-primary-500/50 transition-all outline-none appearance-none text-sm"
                                     value={filters.category}
                                     onChange={handleFilterChange}
@@ -561,6 +563,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                 <MapPin className="w-5 h-5 text-primary-500 shrink-0 mr-3" />
                                 <select
                                     name="pickupBranchId"
+                                    aria-label="Alış lokasyonu"
                                     className="w-full bg-transparent text-[#111111] font-semibold text-sm outline-none appearance-none cursor-not-allowed pr-2"
                                     value={filters.pickupBranchId}
                                     onChange={(e) => setFilters(prev => ({ ...prev, pickupBranchId: e.target.value }))}
@@ -583,6 +586,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                 <MapPin className="w-5 h-5 text-primary-500 shrink-0 mr-3" />
                                 <select
                                     name="dropoffBranchId"
+                                    aria-label="Teslim lokasyonu"
                                     className="w-full bg-transparent text-[#111111] font-semibold text-sm outline-none appearance-none cursor-not-allowed pr-2"
                                     value={filters.dropoffBranchId}
                                     onChange={(e) => setFilters(prev => ({ ...prev, dropoffBranchId: e.target.value }))}
@@ -712,6 +716,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                 <div className="relative flex items-center justify-center">
                     {brands.length >= 8 && (
                         <button
+                            aria-label="Önceki markalar"
                             onClick={scrollLeft}
                             className="hidden md:block absolute left-0 z-20 p-2 rounded-full bg-[#F5F5F5] border border-[#E5E5E5] text-[#777777] hover:text-[#111111] hover:bg-white transition-all opacity-0 group-hover/carousel:opacity-100 -translate-x-6"
                         >
@@ -766,6 +771,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
 
                     {brands.length >= 8 && (
                         <button
+                            aria-label="Sonraki markalar"
                             onClick={scrollRight}
                             className="hidden md:block absolute right-0 z-20 p-2 rounded-full bg-[#F5F5F5] border border-[#E5E5E5] text-[#777777] hover:text-[#111111] hover:bg-white transition-all opacity-0 group-hover/carousel:opacity-100 translate-x-6"
                         >
@@ -775,24 +781,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                 </div>
             </div>
 
-            <section className="container mx-auto px-4 pt-12 sm:px-6">
-                <div className="grid gap-6 rounded-2xl border border-gray-200 bg-white p-6 md:grid-cols-2">
-                    <div className="space-y-2">
-                        <h2 className="text-xl font-bold text-[#111111]">Manisa’da günlük ve uzun dönem kiralama</h2>
-                        <p className="text-gray-700">
-                            Günlük kiralama için tarihlerinizi seçip araçların fiyatlarını ve sürücü koşullarını inceleyin.
-                            Uzun dönem filo kiralama teklifi için kullanım sürenizi ve araç ihtiyacınızı bizimle paylaşın.
-                        </p>
-                    </div>
-                    <div className="space-y-2">
-                        <h2 className="text-xl font-bold text-[#111111]">Şehzadeler, Manisa ofisi</h2>
-                        <p className="text-gray-700">Arda Mahallesi, 3202 Sokak No. 7/C, Şehzadeler, Manisa</p>
-                        <a href="tel:+902362573232" className="font-semibold text-primary-600 hover:underline">0236 257 32 32</a>
-                    </div>
-                </div>
-            </section>
-
-            <section id="fleet" className="container mx-auto px-4 sm:px-6 pt-12 scroll-mt-24 relative">
+            <section id="fleet" className="container mx-auto px-4 sm:px-6 pt-12 scroll-mt-24 relative last:mb-12">
                 <div className="absolute top-1/2 left-0 w-64 h-64 md:w-[500px] md:h-[500px] bg-primary-500/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
                 <div className="absolute bottom-0 right-0 w-64 h-64 md:w-[500px] md:h-[500px] bg-primary-500/5 rounded-full blur-[120px] -z-10 pointer-events-none" />
 
@@ -894,95 +883,6 @@ export const Home = ({ initialFleet }: HomeProps) => {
                     </>
                 )}
             </section>
-
-            {/* About Us Section */}
-            <section id="about" className="container mx-auto px-4 sm:px-6 py-16 sm:py-20 md:py-32 border-t border-[#E5E5E5] relative overflow-hidden">
-                <div className="absolute top-0 left-1/4 w-[800px] h-[800px] bg-primary-500/5 rounded-full blur-[128px] animate-pulse pointer-events-none duration-[4000ms]" />
-                
-                <div className="max-w-6xl mx-auto relative z-10">
-                    <div className="text-center mb-16 md:mb-24 scale-in-center">
-                        <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[#F5F5F5] border border-[#E5E5E5] text-primary-500 text-sm font-bold mb-6">
-                            <Plus size={16} /> KURUMSAL
-                        </div>
-                        <h2 className="text-3xl md:text-6xl font-black text-[#111111] mb-6 tracking-tight uppercase">
-                            YAMAN<span className="text-primary-500"> FİLO</span> DÜNYASI
-                        </h2>
-                        <p className="text-[#777777] text-lg max-w-2xl mx-auto leading-relaxed font-medium">
-                            Seçkinliğin ve güvenin buluştuğu nokta. Premium kiralama standartlarını üstün asset güvenliği ve şeffaf hizmet anlayışıyla birleştiriyoruz.
-                        </p>
-                    </div>
-
-                    {/* Biography Card */}
-                    <div className="bg-[#F5F5F5] rounded-[2.5rem] border border-[#E5E5E5] p-8 md:p-12 shadow-2xl relative group overflow-hidden mb-20 animate-fade-in-up">
-                        <div className="absolute top-0 right-0 w-64 h-64 bg-primary-500/5 rounded-full blur-3xl -mr-32 -mt-32 transition-colors group-hover:bg-primary-500/10" />
-                        <h3 className="text-2xl md:text-3xl font-black text-[#111111] mb-8 flex items-center gap-4">
-                            <span className="w-12 h-1 bg-primary-500 rounded-full" /> HAKKIMIZDA
-                        </h3>
-                        <div className="space-y-6 text-[#555555] text-base md:text-lg leading-relaxed font-medium">
-                            <p>
-                                Yaman Filo, 2013 yılında otomotiv ve araç kiralama sektöründe güvenilir hizmet sunma hedefiyle kurulmuştur. Kurulduğu günden bu yana müşteri memnuniyetini ve kaliteli hizmet anlayışını ön planda tutan Yaman Filo, 2017 yılında kurumsallaşma sürecini tamamlayarak Yaman Filo Otomotiv İnşaat Turizm İthalat ve İhracat Sanayi Ticaret Limited Şirketi çatısı altında faaliyetlerini sürdürmeye başlamıştır.
-                            </p>
-                            <p>
-                                2018 yılında Yaman Filo marka lisansının alınmasıyla birlikte, araç kiralama ve filo kiralama alanında kurumsal hizmetlerini daha da güçlendiren şirketimiz, bugün Manisa araç kiralama hizmetleri başta olmak üzere bireysel ve kurumsal müşterilerine profesyonel çözümler sunmaktadır.
-                            </p>
-                            <p className="hidden md:block">
-                                Şirketimiz bünyesinde faaliyet gösteren Yaman Filo, Sloncar ve ETC markaları ile otomotiv, araç kiralama ve mobilite hizmetleri alanında geniş bir hizmet ağı oluşturulmuştur. Tüm bu hizmetler Yaman Filo Otomotiv İnşaat Turizm İth. ve İhr. San. Tic. Ltd. Şti. tarafından yürütülmektedir.
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Vision & Mission Row */}
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-20">
-                        <div className="bg-[#111111] rounded-[2rem] p-8 md:p-10 text-white relative overflow-hidden group shadow-2xl hover:-translate-y-2 transition-all duration-500">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/10 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-primary-500/20 transition-colors duration-700" />
-                            <div className="absolute top-0 right-0 p-8 opacity-10 group-hover:scale-110 transition-transform duration-700">
-                                <Target size={80} />
-                            </div>
-                            <h3 className="text-2xl font-black mb-6 flex items-center gap-3">
-                                <Target size={24} className="text-primary-500" /> VİZYONUMUZ
-                            </h3>
-                            <p className="text-gray-400 leading-relaxed font-medium">
-                                Otomotiv ve araç kiralama sektöründe güvenilirliği, kaliteli hizmet anlayışı ve güçlü marka yapısı ile tercih edilen; yenilikçi çözümleri ve sürdürülebilir büyüme yaklaşımıyla sektörün öncü markalarından biri olmak.
-                            </p>
-                        </div>
-                        <div className="bg-white rounded-[2rem] border border-[#E5E5E5] p-8 md:p-10 text-[#111111] relative overflow-hidden group shadow-2xl hover:-translate-y-2 transition-all duration-500">
-                            <div className="absolute top-0 right-0 w-32 h-32 bg-primary-500/5 rounded-full blur-3xl -mr-16 -mt-16 group-hover:bg-primary-500/10 transition-colors duration-700" />
-                            <div className="absolute top-0 right-0 p-8 opacity-5 group-hover:scale-110 transition-transform duration-700">
-                                <Rocket size={80} />
-                            </div>
-                            <h3 className="text-2xl font-black mb-6 flex items-center gap-3">
-                                <Rocket size={24} className="text-primary-500" /> MİSYONUMUZ
-                            </h3>
-                            <p className="text-[#777777] leading-relaxed font-medium">
-                                Müşteri memnuniyetini her zaman ön planda tutarak; güvenilir, konforlu ve ekonomik araç kiralama çözümleri sunmak, profesyonel hizmet anlayışımız ile hızlı ve kaliteli çözümler üretmek.
-                            </p>
-                        </div>
-                    </div>
-
-                    {/* Values Grid */}
-                    <div className="text-center mb-12">
-                        <h2 className="text-2xl md:text-4xl font-black text-[#111111] tracking-tight mb-4 uppercase">DEĞERLERİMİZ</h2>
-                        <div className="h-1 w-20 bg-primary-500 mx-auto rounded-full" />
-                    </div>
-                    <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-                        {[
-                            { icon: <Shield size={20} />, title: "Güvenilirlik" },
-                            { icon: <Users size={20} />, title: "Müşteri Memnuniyeti" },
-                            { icon: <Award size={20} />, title: "Kaliteli Hizmet" },
-                            { icon: <TrendingUp size={20} />, title: "Sürdürülebilir Büyüme" },
-                            { icon: <Briefcase size={20} />, title: "Profesyonellik" }
-                        ].map((item, idx) => (
-                            <div key={idx} className="bg-[#F5F5F5] border border-[#E5E5E5] p-6 rounded-3xl hover:bg-white hover:border-primary-500/30 hover:-translate-y-1 transition-all duration-500 text-center group">
-                                <div className="w-12 h-12 rounded-2xl bg-white border border-[#E5E5E5] flex items-center justify-center mx-auto mb-4 text-primary-500 group-hover:bg-primary-500 group-hover:text-white group-hover:shadow-lg group-hover:shadow-primary-500/20 transition-all duration-500">
-                                    {item.icon}
-                                </div>
-                                <h4 className="text-xs font-black text-[#111111] uppercase tracking-tight">{item.title}</h4>
-                            </div>
-                        ))}
-                    </div>
-                </div>
-            </section>
-
 
         </div>
     );

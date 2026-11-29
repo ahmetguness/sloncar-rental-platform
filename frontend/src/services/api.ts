@@ -1,6 +1,7 @@
 import axios from 'axios';
 import type {
     Car,
+    AdminCar,
     Booking,
     CreateBookingRequest,
     AuthResponse,
@@ -191,16 +192,16 @@ export const adminService = {
         return response.data;
     },
     // Car management
-    getCars: async (params?: any) => {
-        const response = await api.get<PaginatedResponse<Car>>('/cars', { params });
+    getCars: async (params?: Record<string, string | number | boolean | undefined>) => {
+        const response = await api.get<PaginatedResponse<AdminCar>>('/cars/admin', { params });
         return response.data;
     },
     createCar: async (data: any) => {
-        const response = await api.post<{ data: Car }>('/cars', data);
+        const response = await api.post<{ data: AdminCar }>('/cars', data);
         return response.data.data;
     },
     updateCar: async (id: string, data: any) => {
-        const response = await api.patch<{ data: Car }>(`/cars/${id}`, data);
+        const response = await api.patch<{ data: AdminCar }>(`/cars/${id}`, data);
         return response.data.data;
     },
     deleteCar: async (id: string) => {

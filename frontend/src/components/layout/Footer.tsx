@@ -32,10 +32,10 @@ export const Footer = () => {
 
                     <div className="flex gap-4">
                         {[
-                            { icon: Instagram, href: "https://www.instagram.com/yamanfilotr" },
-                            { icon: Facebook, href: "https://www.facebook.com/yamanfilo" },
+                            { icon: Instagram, label: "Yaman Filo Instagram", href: "https://www.instagram.com/yamanfilotr" },
+                            { icon: Facebook, label: "Yaman Filo Facebook", href: "https://www.facebook.com/yamanfilo" },
                         ].map((social, idx) => (
-                            <a key={idx} href={social.href} target="_blank" rel="noopener noreferrer" className="p-3 bg-white/[0.08] rounded-xl hover:bg-primary-500 text-gray-400 hover:text-white transition-all border border-white/10 group">
+                            <a key={idx} href={social.href} aria-label={social.label} target="_blank" rel="noopener noreferrer" className="p-3 bg-white/[0.08] rounded-xl hover:bg-primary-500 text-gray-400 hover:text-white transition-all border border-white/10 group">
                                 <social.icon className="w-5 h-5 transition-transform group-hover:scale-110" />
                             </a>
                         ))}
@@ -64,7 +64,7 @@ export const Footer = () => {
                 </div>
 
                 {/* Legal & Trust Info */}
-                <div className="col-span-1 lg:col-span-3">
+                <div id="iletisim" className="col-span-1 lg:col-span-3">
                     <h4 className="text-white font-black uppercase tracking-widest text-[10px] mb-8 flex items-center gap-2">
                         <span className="w-4 h-px bg-primary-500" /> İLETİŞİM
                     </h4>
@@ -108,6 +108,8 @@ export const Footer = () => {
                     </h4>
                     <div className="aspect-video lg:aspect-square rounded-3xl overflow-hidden border border-white/5 shadow-2xl relative group bg-[#222222]">
                         <iframe
+                            title="Yaman Filo Şehzadeler ofisinin haritası"
+                            loading="lazy"
                             width="100%"
                             height="100%"
                             frameBorder="0"

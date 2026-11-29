@@ -1,4 +1,5 @@
 "use client";
+import Link from 'next/link';
 import { useState } from 'react';
 import { franchiseService } from '../services/api';
 import { Input } from '../components/ui/Input';
@@ -365,6 +366,10 @@ export const Franchise = () => {
                                     </div>
                                 )}
                             </div>
+
+                            <p className="px-6 pb-4 text-xs text-[#777777] md:px-8">
+                                Kişisel verileriniz hakkında <Link href="/sozlesmeler/kvkk" className="font-bold text-primary-600 hover:underline">KVKK metnini</Link> okuyabilirsiniz.
+                            </p>
 
                             {/* Bottom Actions */}
                             <div className="p-6 md:p-8 bg-[#F5F5F5] border-t border-[#E5E5E5] flex justify-between items-center z-20 rounded-br-[2rem] rounded-bl-[2rem] md:rounded-bl-none">

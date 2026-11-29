@@ -1,30 +1,24 @@
 /* eslint-disable react-refresh/only-export-components */
-import { Metadata } from 'next';
+import { pageMetadata, absoluteUrl } from '../../utils/seo';
 import { SecondHand } from '../../_pages/SecondHand';
+import { getPublicCarsPage } from '../../services/publicCars';
 
-export const metadata: Metadata = {
-  title: 'Manisa 2. El Araç Fiyatları & İlanları | Satılık Otomobil',
-  description:
-    'Yaman Filo güvencesiyle düşük kilometreli, ekspertiz onaylı güvenilir 2. el araç (satılık araba) ilanlarını Manisa bayimizde inceleyin.',
-  alternates: {
-    canonical: '/ikinci-el',
-  },
-  openGraph: {
-    title: '2. El Araç Fiyatları Manisa | Yaman Filo',
-    description:
-      'Ekspertiz garantili satılık ikinci el arabalar. Yaman Filo güvencesiyle.',
-    url: 'https://yamanfilo.com/ikinci-el',
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
-  },
-};
+export const metadata = pageMetadata('/ikinci-el', 'Manisa İkinci El Satılık Araçlar',
+  'Yaman Filo’nun Manisa’daki ikinci el araç ilanlarını, satış fiyatlarını ve araç özelliklerini inceleyin.',
+);
 
-export default function Page() {
+export default async function Page() {
+  const initialFleet = await getPublicCarsPage(1, 12, 'SALE').catch((error: unknown) => {
+    console.error('Initial sale fleet request failed', error);
+    return undefined;
+  });
+
   const collectionSchema = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
     name: 'Manisa 2. El Araç Fiyatları',
-    description: 'Ekspertiz garantili satılık ikinci el arabalar.',
-    url: 'https://yamanfilo.com/ikinci-el',
+    description: 'Yaman Filo’nun Manisa’daki satılık ikinci el araçları.',
+    url: absoluteUrl('/ikinci-el'),
   };
 
   const breadcrumbSchema = {
@@ -35,13 +29,13 @@ export default function Page() {
         '@type': 'ListItem',
         position: 1,
         name: 'Ana Sayfa',
-        item: 'https://yamanfilo.com',
+        item: absoluteUrl('/'),
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: '2. El Araçlar',
-        item: 'https://yamanfilo.com/ikinci-el',
+        item: absoluteUrl('/ikinci-el'),
       },
     ],
   };
@@ -54,7 +48,7 @@ export default function Page() {
           __html: JSON.stringify([collectionSchema, breadcrumbSchema]),
         }}
       />
-      <SecondHand />
+      <SecondHand initialFleet={initialFleet} />
     </>
   );
 }

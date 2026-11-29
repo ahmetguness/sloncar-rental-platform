@@ -2,7 +2,7 @@
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { adminService, uploadService, brandService } from '../services/api';
-import type { Car } from '../services/types';
+import type { AdminCar } from '../services/types';
 import { Button } from '../components/ui/Button';
 import { BrandLogo } from '../components/ui/BrandLogo';
 import { BrandAutocomplete } from '../components/ui/BrandAutocomplete';
@@ -59,13 +59,13 @@ const initialFormData = {
 
 export const AdminRentalCars = () => {
     const { addToast: toast } = useToast();
-    const [cars, setCars] = useState<Car[]>([]);
+    const [cars, setCars] = useState<AdminCar[]>([]);
     const [branches, setBranches] = useState<Branch[]>([]);
     const [brands, setBrands] = useState<Brand[]>([]);
     const [loading, setLoading] = useState(true);
     const [tableLoading, setTableLoading] = useState(false);
     const [showForm, setShowForm] = useState(false);
-    const [editingCar, setEditingCar] = useState<Car | null>(null);
+    const [editingCar, setEditingCar] = useState<AdminCar | null>(null);
     const formRef = useRef<HTMLDivElement>(null);
 
     // Scroll to form when it opens or when editing car changes
@@ -169,7 +169,7 @@ export const AdminRentalCars = () => {
         loadCars(newPage);
     };
 
-    const handleEdit = (car: Car) => {
+    const handleEdit = (car: AdminCar) => {
         setEditingCar(car);
         setFormData({
             brand: car.brand,

@@ -1,17 +1,18 @@
 import '../index.css';
 import Providers from '../components/Providers';
 
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
+import { siteUrl } from '../utils/seo';
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://yamanfilo.com'),
+  metadataBase: new URL(siteUrl),
   title: {
     template: '%s | Yaman Filo',
     default: 'Yaman Filo | Manisa Araç Kiralama & Rent A Car',
   },
   description:
     'Yaman Filo, Manisa\'da güvenilir araç kiralama hizmeti sunar. Günlük ve uzun dönem rent a car çözümlerini hemen inceleyin.',
-  authors: [{ name: 'Yaman Filo', url: 'https://yamanfilo.com' }],
+  authors: [{ name: 'Yaman Filo', url: siteUrl }],
   creator: 'Yaman Filo',
   publisher: 'Yaman Filo',
   category: 'Araç Kiralama',
@@ -23,36 +24,10 @@ export const metadata: Metadata = {
     shortcut: '/favicon.jpg',
     apple: '/favicon.jpg',
   },
-  openGraph: {
-    title: 'Yaman Filo | Manisa Araç Kiralama & Rent A Car',
-    description:
-      'Yaman Filo, Manisa\'da güvenilir araç kiralama hizmeti sunar. Günlük ve uzun dönem rent a car çözümlerini hemen inceleyin.',
-    url: 'https://yamanfilo.com',
-    siteName: 'Yaman Filo',
-    locale: 'tr_TR',
-    type: 'website',
-    images: [
-      {
-        url: '/og-image.jpg',
-        width: 1200,
-        height: 630,
-        alt: 'Yaman Filo - Manisa Araç Kiralama',
-      },
-    ],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: 'Yaman Filo | Manisa Araç Kiralama & Rent A Car',
-    description:
-      'Yaman Filo, Manisa\'da güvenilir araç kiralama hizmeti sunar. Günlük ve uzun dönem rent a car çözümlerini hemen inceleyin.',
-    images: ['/og-image.jpg'],
-  },
   robots: {
     index: true,
     follow: true,
     googleBot: {
-      index: true,
-      follow: true,
       'max-video-preview': -1,
       'max-image-preview': 'large',
       'max-snippet': -1,

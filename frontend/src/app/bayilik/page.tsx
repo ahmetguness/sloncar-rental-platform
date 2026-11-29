@@ -1,23 +1,11 @@
 /* eslint-disable react-refresh/only-export-components */
-import { Metadata } from 'next';
+import { pageMetadata } from '../../utils/seo';
 import { Layout } from '../../components/layout/Layout';
 import { Franchise } from '../../_pages/Franchise';
 
-export const metadata: Metadata = {
-  title: 'Araç Kiralama Bayilik Başvurusu',
-  description:
-    'Yaman Filo ailesine katılın! Manisa ve çevre iller için araç kiralama franchise (bayilik) başvuru formunu doldurarak kendi işinizin sahibi olun.',
-  alternates: {
-    canonical: '/bayilik',
-  },
-  openGraph: {
-    title: 'Franchise & Bayilik Başvurusu | Yaman Filo',
-    description:
-      'Yaman Filo araç kiralama franchise fırsatı. Bayilik başvurusu yapın.',
-    url: 'https://yamanfilo.com/bayilik',
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
-  },
-};
+export const metadata = pageMetadata('/bayilik', 'Araç Kiralama Bayilik Başvurusu',
+  'Yaman Filo araç kiralama bayilik başvurusunu iletişim, lokasyon ve yatırım bilgilerinizle tamamlayın.',
+);
 
 export default function Page() {
   return (

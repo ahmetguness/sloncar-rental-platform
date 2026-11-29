@@ -88,10 +88,37 @@ describe('Cars Module', () => {
         adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
     });
 
+    describe('Vehicle plate visibility', () => {
+        const id = 'ddccc0a0-39d1-430b-b1df-f2fe38a0b7f5';
+
+        it('keeps the plate out of the public detail', async () => {
+            const detail = await request(app).get('/api/cars/' + id);
+            expect(detail.status).toBe(200);
+            expect(detail.body.data).not.toHaveProperty('plateNumber');
+        });
+
+        it('requires authorization before exposing the admin list', async () => {
+            const guest = await request(app).get('/api/cars/admin');
+            expect(guest.status).toBe(401);
+
+            const customerToken = signToken({ userId: 'customer-1', email: 'customer@test.com', role: 'USER' });
+            const customer = await request(app).get('/api/cars/admin').set('Authorization', 'Bearer ' + customerToken);
+            expect(customer.status).toBe(403);
+
+            vi.mocked(prisma.car.findMany).mockImplementationOnce(async () => [
+                { ...await prisma.car.findUnique({ where: { id } })!, plateNumber: 'TEST-PLATE' },
+            ]);
+            const admin = await request(app).get('/api/cars/admin').set('Authorization', 'Bearer ' + adminToken);
+            expect(admin.status).toBe(200);
+            expect(admin.headers['cache-control']).toBe('private, no-store');
+            expect(admin.body.data[0]).toHaveProperty('plateNumber', 'TEST-PLATE');
+        });
+    });
+
     describe('GET /api/cars', () => {
         it('should list cars with pagination', async () => {
             const mockCars = [
-                { id: 'car-1', brand: 'BMW', model: 'M3' },
+                { id: 'car-1', brand: 'BMW', model: 'M3', plateNumber: 'TEST-PLATE' },
                 { id: 'car-2', brand: 'Audi', model: 'A4' },
             ];
 
@@ -103,6 +130,7 @@ describe('Cars Module', () => {
             expect(res.status).toBe(200);
             expect(res.body.success).toBe(true);
             expect(res.body.data).toHaveLength(2);
+            expect(res.body.data[0]).not.toHaveProperty('plateNumber');
             expect(res.body.pagination.total).toBe(2);
         });
 

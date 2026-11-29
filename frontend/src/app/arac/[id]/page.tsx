@@ -1,19 +1,22 @@
-import { Metadata } from 'next';
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cache } from 'react';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Briefcase, CalendarDays, Cog, Fuel, IdCard, ShieldCheck, UserCheck, Users } from 'lucide-react';
 import { CarDetail } from '../../../_pages/CarDetail';
 import { ImageCarousel } from '../../../components/ui/ImageCarousel';
-import { publicCarsApiUrl } from '../../../services/publicCars';
+import { publicCarFromApi, publicCarsApiUrl } from '../../../services/publicCars';
 import type { Car } from '../../../services/types';
 import { translateCategory, translateFuel } from '../../../utils/translate';
+import { absoluteUrl, pageMetadata, publicImageUrl } from '../../../utils/seo';
 
 type Props = {
   params: Promise<{ id: string }>;
 };
 
 const fetchCar = cache(async (id: string): Promise<Car> => {
+  if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
+
   const res = await fetch(`${publicCarsApiUrl}/cars/${encodeURIComponent(id)}`, {
     next: { revalidate: 300 },
     signal: AbortSignal.timeout(8000),
@@ -22,58 +25,47 @@ const fetchCar = cache(async (id: string): Promise<Car> => {
   if (!res.ok) throw new Error(`Car request failed: ${res.status}`);
   const { data } = await res.json();
   if (!data || data.status === 'INACTIVE') notFound();
-  return data;
+  return publicCarFromApi(data);
 });
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
   const data = await fetchCar(id);
 
-  const isForSale = data.type === 'SALE' || data.salePrice;
-  const title = isForSale
-    ? `${data.brand} ${data.model} 2. El Satılık Manisa`
-    : `Manisa Kiralık ${data.brand} ${data.model}`;
+  const isForSale = data.type === 'SALE' || Boolean(data.salePrice);
+  const name = `${data.brand} ${data.model} (${data.year})`;
+  const title = isForSale ? `Manisa Satılık ${name}` : `Manisa Kiralık ${name}`;
   const description = isForSale
-    ? `Manisa'da Yaman Filo güvencesiyle satılık ${data.brand} ${data.model}. Ekspertiz raporlu, güvenilir 2. el araç fiyatları ve detaylarını inceleyin.`
-    : `Manisa’da kiralık ${data.brand} ${data.model} (${data.year}). Yaman Filo’da günlük fiyatı, araç özelliklerini ve sürücü koşullarını inceleyin.`;
-  const ogImage = data.images?.[0] || '/og-image.jpg';
+    ? `Yaman Filo’da satılık ${name}. Satış fiyatını, kilometre bilgisini ve araç özelliklerini inceleyin.`
+    : `Yaman Filo’da kiralık ${name}. Günlük fiyatı, araç özelliklerini ve sürücü koşullarını inceleyin.`;
 
-  return {
-    title,
-    description,
-    alternates: { canonical: `/arac/${id}` },
-    openGraph: {
-      title: `${title} | Yaman Filo`,
-      description,
-      url: `https://yamanfilo.com/arac/${id}`,
-      siteName: 'Yaman Filo',
-      locale: 'tr_TR',
-      images: [{ url: ogImage, alt: `${data.brand} ${data.model}` }],
-    },
-    twitter: { card: 'summary_large_image', title, description, images: [ogImage] },
-  };
+  const image = data.images?.find((url) => publicImageUrl(url) !== undefined);
+  return pageMetadata('/arac/' + data.id, title, description, image ? { url: image, alt: name } : undefined);
 }
 
-async function SchemaComponent({ id }: { id: string }) {
-  const data = await fetchCar(id);
-  const isForSale = data.type === 'SALE' || data.salePrice;
-
+function SchemaComponent({ car, isForSale }: { car: Car; isForSale: boolean }) {
+  const carUrl = absoluteUrl('/arac/' + car.id);
+  const price = Number(car.salePrice);
+  const images = car.images?.map(publicImageUrl).filter((image) => image !== undefined);
   const schema = {
     '@context': 'https://schema.org',
-    '@type': 'Product',
-    name: `${data.brand} ${data.model}`,
-    image: data.images?.[0] || 'https://yamanfilo.com/logo.jpg',
-    description:
-      data.description ||
-      `${data.brand} ${data.model} model aracımız Yaman Filo'da.`,
-    brand: { '@type': 'Brand', name: data.brand },
-    offers: {
+    '@type': 'Car',
+    name: `${car.brand} ${car.model}`,
+    url: carUrl,
+    image: images?.length ? images : undefined,
+    description: car.description || undefined,
+    brand: { '@type': 'Brand', name: car.brand },
+    model: car.model,
+    vehicleModelDate: String(car.year),
+    seatingCapacity: car.seats,
+    vehicleTransmission: car.transmission === 'AUTO' ? 'Otomatik' : 'Manuel',
+    offers: isForSale && Number.isFinite(price) && price > 0 ? {
       '@type': 'Offer',
       priceCurrency: 'TRY',
-      price: data.salePrice,
+      price,
       itemCondition: 'https://schema.org/UsedCondition',
-      url: `https://yamanfilo.com/arac/${id}`,
-    },
+      url: carUrl,
+    } : undefined,
   };
 
   const breadcrumb = {
@@ -84,21 +76,21 @@ async function SchemaComponent({ id }: { id: string }) {
         '@type': 'ListItem',
         position: 1,
         name: 'Ana Sayfa',
-        item: 'https://yamanfilo.com',
+        item: absoluteUrl('/'),
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: isForSale ? '2. El Araçlar' : 'Kiralık Araçlar',
         item: isForSale
-          ? 'https://yamanfilo.com/ikinci-el'
-          : 'https://yamanfilo.com/araclar',
+          ? absoluteUrl('/ikinci-el')
+          : absoluteUrl('/araclar'),
       },
       {
         '@type': 'ListItem',
         position: 3,
-        name: `${data.brand} ${data.model}`,
-        item: `https://yamanfilo.com/arac/${id}`,
+        name: schema.name,
+        item: carUrl,
       },
     ],
   };
@@ -107,7 +99,7 @@ async function SchemaComponent({ id }: { id: string }) {
     <script
       type="application/ld+json"
       dangerouslySetInnerHTML={{
-        __html: JSON.stringify(isForSale ? [schema, breadcrumb] : breadcrumb).replace(/</g, '\\u003c'),
+        __html: JSON.stringify([schema, breadcrumb]).replace(/</g, '\\u003c'),
       }}
     />
   );
@@ -116,11 +108,11 @@ async function SchemaComponent({ id }: { id: string }) {
 export default async function Page({ params }: Props) {
   const { id } = await params;
   const car = await fetchCar(id);
-  const isForSale = car.type === 'SALE' || car.salePrice;
+  const isForSale = car.type === 'SALE' || Boolean(car.salePrice);
   return (
     <>
-      <SchemaComponent id={id} />
-      {isForSale ? <CarDetail /> : <RentalCarDetail car={car} />}
+      <SchemaComponent car={car} isForSale={isForSale} />
+      {isForSale ? <CarDetail car={car} /> : <RentalCarDetail car={car} />}
     </>
   );
 }

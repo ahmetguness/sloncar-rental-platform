@@ -10,7 +10,6 @@ export interface Car {
     seats: number;
     doors: number;
     color: string;
-    plateNumber: string;
     dailyPrice: string | number; // Decimal comes as string often, but we handle number
     mileage: number;
     images: string[];
@@ -33,6 +32,10 @@ export interface Car {
     branch?: Branch;
 }
 
+export interface AdminCar extends Car {
+    plateNumber: string;
+}
+
 export interface Branch {
     id: string;
     name: string;
@@ -45,7 +48,7 @@ export interface Booking {
     id: string;
     bookingCode: string;
     carId: string;
-    car?: Car;
+    car?: AdminCar;
     userId?: string;
     customerName: string;
     customerSurname: string;

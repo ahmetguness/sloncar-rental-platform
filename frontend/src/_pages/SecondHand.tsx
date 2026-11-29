@@ -3,16 +3,19 @@ import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { carService, brandService } from '../services/api';
 import type { Car } from '../services/types';
+import type { getPublicCarsPage } from '../services/publicCars';
 import { SaleCarCard } from '../components/SaleCarCard';
 import { Button } from '../components/ui/Button';
 import { Loader2, Plus, Minus, Tag, ShieldCheck } from 'lucide-react';
 
-export const SecondHand = () => {
-    const [cars, setCars] = useState<Car[]>([]);
+type Props = { initialFleet?: Awaited<ReturnType<typeof getPublicCarsPage>> };
+
+export const SecondHand = ({ initialFleet }: Props) => {
+    const [cars, setCars] = useState<Car[]>(initialFleet?.cars ?? []);
     const [brands, setBrands] = useState<{ id: string; name: string; logoUrl: string }[]>([]);
-    const [loading, setLoading] = useState(true);
+    const [loading, setLoading] = useState(!initialFleet);
     const [page, setPage] = useState(1);
-    const [pagination, setPagination] = useState({ total: 0, totalPages: 1 });
+    const [pagination, setPagination] = useState(initialFleet?.pagination ?? { total: 0, totalPages: 1 });
 
     const fetchCars = async (pageToFetch = 1, append = false) => {
         setLoading(true);
@@ -51,7 +54,7 @@ export const SecondHand = () => {
     };
 
     useEffect(() => {
-        fetchCars(1, false);
+        if (!initialFleet) void fetchCars(1, false);
         fetchBrands();
     }, []);
 
@@ -142,7 +145,7 @@ export const SecondHand = () => {
                                 {page > 1 && (
                                     <Button
                                         onClick={() => {
-                                            fetchCars(1, false);
+                                            if (!initialFleet) void fetchCars(1, false);
                                             document.getElementById('fleet')?.scrollIntoView({ behavior: 'smooth' });
                                         }}
                                         disabled={loading}

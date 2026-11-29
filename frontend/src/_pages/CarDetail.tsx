@@ -1,51 +1,12 @@
-"use client";
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
-import { carService } from '../services/api';
 import type { Car } from '../services/types';
 import { Button } from '../components/ui/Button';
-import { Loader2, ArrowLeft, Fuel, Cog, Users, Gauge, CheckCircle, MessageCircle, Phone } from 'lucide-react';
+import { ArrowLeft, Fuel, Cog, Users, Gauge, CheckCircle, MessageCircle, Phone } from 'lucide-react';
 import { translateFuel } from '../utils/translate';
 import { CarDamageMap } from '../components/ui/CarDamageMap';
 import { ImageCarousel } from '../components/ui/ImageCarousel';
 
-export const CarDetail = () => {
-    const { id } = useParams();
-    const [car, setCar] = useState<Car | null>(null);
-    const [loading, setLoading] = useState(true);
-
-    useEffect(() => {
-        if (!id) return;
-        const loadCar = async () => {
-            try {
-                const data = await carService.getById(id as string);
-                setCar(data);
-            } catch (error) {
-                console.error('Failed to load car details', error);
-            } finally {
-                setLoading(false);
-            }
-        };
-        loadCar();
-    }, [id]);
-
-    if (loading) return (
-        <div className="min-h-screen flex flex-col items-center justify-center">
-            <Loader2 className="animate-spin text-primary-500 w-12 h-12 mb-4" />
-            <p className="text-[#777777]">Araç detayları yükleniyor...</p>
-        </div>
-    );
-
-    if (!car) return (
-        <div className="min-h-screen flex flex-col items-center justify-center pt-24">
-            <div className="text-[#111111] text-xl mb-4">Araç bulunamadı.</div>
-            <Link href="/ikinci-el">
-                <Button variant="outline">Geri Dön</Button>
-            </Link>
-        </div>
-    );
-
+export const CarDetail = ({ car }: { car: Car }) => {
     return (
         <div className="min-h-screen pt-24 pb-20 px-4 md:px-8">
             <div className="container mx-auto max-w-7xl">

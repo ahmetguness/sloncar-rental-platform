@@ -10,6 +10,8 @@ import {
 
 const router = Router();
 
+router.get('/admin', authMiddleware, adminGuard, validate(carQuerySchema, 'query'), carsController.listAdminCars);
+
 
 /**
  * @swagger

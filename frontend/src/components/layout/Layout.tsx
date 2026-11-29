@@ -83,7 +83,7 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                     </Link>
 
                     {/* Desktop Navigation: Upper-Right */}
-                    <nav className="hidden md:flex items-center gap-10">
+                    <nav className="hidden lg:flex items-center gap-5 xl:gap-10">
                         {!isAdmin ? (
                             <>
                                 {[
@@ -154,7 +154,9 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
 
                     {/* Mobile Menu Button */}
                     <button
-                        className={`md:hidden p-3 rounded-2xl border transition-all active:scale-90 ${scrolled || isMenuOpen ? 'bg-white/10 border-white/20 text-white' : 'bg-[#F5F5F5] border-[#E5E5E5] text-[#111111]'}`}
+                        className={`lg:hidden p-3 rounded-2xl border transition-all active:scale-90 ${scrolled || isMenuOpen ? 'bg-white/10 border-white/20 text-white' : 'bg-[#F5F5F5] border-[#E5E5E5] text-[#111111]'}`}
+                        aria-label={isMenuOpen ? "Menüyü kapat" : "Menüyü aç"}
+                        aria-expanded={isMenuOpen}
                         onClick={() => setIsMenuOpen(!isMenuOpen)}
                     >
                         {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
@@ -163,7 +165,7 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
 
                 {/* Mobile Menu: Luxury Dark Overlay */}
                 {isMenuOpen && (
-                    <div className="md:hidden fixed top-0 left-0 w-full h-screen bg-[#222222]/98 backdrop-blur-xl px-8 py-24 flex flex-col gap-8 z-[-1] animate-fade-in">
+                    <div className="lg:hidden fixed top-0 left-0 w-full h-dvh overflow-y-auto overscroll-contain bg-[#222222]/98 backdrop-blur-xl px-6 pt-24 pb-8 flex flex-col gap-5 z-[-1] animate-fade-in sm:px-8">
                         {!isAdmin ? (
                             <>
                                 {[

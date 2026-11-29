@@ -1,8 +1,12 @@
+import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots.js';
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   transpilePackages: ['@reduxjs/toolkit'],
   reactStrictMode: true,
   poweredByHeader: false,
+  // Extending the bundled list keeps Next.js defaults while adding Telegram.
+  htmlLimitedBots: new RegExp(HTML_LIMITED_BOT_UA_RE.source + '|TelegramBot', HTML_LIMITED_BOT_UA_RE.flags),
   compress: true,
   eslint: {
     ignoreDuringBuilds: true,
@@ -21,6 +25,14 @@ const nextConfig = {
         hostname: 'images.unsplash.com',
       },
     ],
+  },
+  async redirects() {
+    return [{
+      source: '/:path*',
+      has: [{ type: 'host', value: 'www.yamanfilo.com' }],
+      destination: 'https://yamanfilo.com/:path*',
+      permanent: true,
+    }];
   },
   async headers() {
     return [

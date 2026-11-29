@@ -1,21 +1,20 @@
 import type { MetadataRoute } from 'next';
 import { getPublicCars } from '../services/publicCars';
+import { absoluteUrl } from '../utils/seo';
 
-const BASE_URL = 'https://yamanfilo.com';
+export const revalidate = 300;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = ['/', '/araclar', '/ikinci-el', '/bayilik', '/hakkimizda']
-    .map((path) => ({ url: `${BASE_URL}${path}` }));
+    .map((path) => ({ url: absoluteUrl(path) }));
 
-  const cars = await getPublicCars().catch((error: unknown) => {
-    console.error('Sitemap: car fetch failed', error);
-    return [];
-  });
+  // A failed regeneration must leave the last successful sitemap in the ISR cache.
+  const cars = await getPublicCars();
 
   return [
     ...staticRoutes,
-    ...cars.map((car) => ({
-      url: `${BASE_URL}/arac/${car.id}`,
+    ...cars.filter((car) => car.status !== 'INACTIVE').map((car) => ({
+      url: absoluteUrl('/arac/' + encodeURIComponent(car.id)),
       lastModified: car.updatedAt,
     })),
   ];

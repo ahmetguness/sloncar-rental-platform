@@ -35,19 +35,31 @@ export const About = () => {
                             
                             <div className="space-y-6 text-[#555555] text-lg leading-relaxed font-medium">
                                 <p>
-                                    Yaman Filo, 2013 yılında otomotiv ve araç kiralama sektöründe güvenilir hizmet sunma hedefiyle kurulmuştur. Kurulduğu günden bu yana müşteri memnuniyetini ve kaliteli hizmet anlayışını ön planda tutan Yaman Filo, 2017 yılında kurumsallaşma sürecini tamamlayarak Yaman Filo Otomotiv İnşaat Turizm İthalat ve İhracat Sanayi Ticaret Limited Şirketi çatısı altında faaliyetlerini sürdürmeye başlamıştır.
+                                    2013 yılında ticari faaliyetlerine başlayan ve 2017 yılında kurumsal şirket yapısına kavuşan Yaman Filo, 13 yılı aşkın sektör deneyimi ve Manisa Ticaret ve Sanayi Odası (MTSO) üyeliği güvencesiyle Manisa ve İzmir bölgelerinde bireysel ve kurumsal mobilite çözümleri sunan köklü ve tescilli bir araç kiralama markasıdır. Manisa Şehzadeler Merkez Şubemiz (Arda Mah. 3202 Sk. No: 7/C), Manisa Organize Sanayi Bölgesi (MOSB) ve Celal Bayar Üniversitesi Kampüsü hattındaki Yunusemre Muradiye Şubemiz (Muradiye Mah. Yeşil Sk. No: 3) ve İzmir Adnan Menderes Havalimanı (ADB) teslimat ağımızla Ege Bölgesi&apos;nin en ulaşılabilir kiralama deneyimini sunuyoruz.
                                 </p>
                                 <p>
-                                    2018 yılında Yaman Filo marka lisansının alınmasıyla birlikte, araç kiralama ve filo kiralama alanında kurumsal hizmetlerini daha da güçlendiren şirketimiz, bugün Manisa araç kiralama hizmetleri başta olmak üzere bireysel ve kurumsal müşterilerine profesyonel çözümler sunmaktadır.
+                                    Emniyet Genel Müdürlüğü KABİS (Kiralık Araç Bildirim Sistemi) entegrasyonuna sahip, %100 ticari rent a car kaskolu ve düzenli yetkili servis bakımlı genç filomuzla; Hatchback (HB), Sedan ve SUV segmentlerinde gizli ücret içermeyen şeffaf sözleşme anlayışıyla hizmet veriyoruz:
                                 </p>
+                                <ul className="list-disc space-y-4 pl-6 marker:text-primary-500">
+                                    <li>
+                                        <strong>Günlük ve Aylık Araç Kiralama (Hazır Stok Filo):</strong>{' '}
+                                        Tamamı maksimum 3 yaşında, düşük kilometreli ve bakımlı mevcut stok filomuzdaki Hatchback, Sedan ve SUV araçlarımızla; günlük, haftalık ve aylık kiralama ihtiyaçlarınızda şehir içi, iş seyahati ve İzmir Havalimanı transferleri için hızlı teslimat çözümleri.
+                                    </li>
+                                    <li>
+                                        <strong>Uzun Dönem Kurumsal Filo Kiralama (Minimum 12 Ay &amp; Esnek Finansman):</strong>{' '}
+                                        Başta Manisa OSB firmaları olmak üzere şirketlerin talebine özel olarak minimum 12 ay (12–36 ay) sözleşme şartıyla, Renault, Fiat, Hyundai, Volkswagen (VW), Ford, Peugeot, Citroën, Opel ve Togg markalarından istenilen model ve renkte sıfır kilometre araçları doğrudan bayiden çıkararak anahtar teslim filo anlaşmaları sunuyoruz. Şirketlerin kredi limitlerini kilitlemeyen esnek yaklaşımımızla; firma yapısına göre DBS, banka teminat mektubu veya yüksek blokaj şartı zorunlu tutulmaksızın hızlı sözleşme imkanı sağlıyor; periyodik bakım, sigorta, kasko, lastik ve vergi yönetimini tek kalemde topluyoruz.
+                                    </li>
+                                    <li>
+                                        <strong>Asistans ve İkame Araç Hizmetleri:</strong>{' '}
+                                        Türkiye&apos;nin önde gelen sigorta ve asistans şirketlerinin resmi çözüm ortağı olarak, kaza ve arıza durumlarında sigortalılara kesintisiz, hızlı ve yüksek standartlarda ikame araç tahsisi.
+                                    </li>
+                                    <li>
+                                        <strong>Yaman Plus İkinci El Güvencesi:</strong>{' '}
+                                        T.C. Ticaret Bakanlığı İkinci El Motorlu Kara Taşıtı Ticareti Yetki Belgesi (Belge No: 4501778) güvencesiyle; filomuzdan çıkan, tüm servis geçmişi kayıtlı ve ekspertiz garantili araçların tek çatı altında Yaman Plus markasıyla güvenle yeni sahipleriyle buluşturulması.
+                                    </li>
+                                </ul>
                                 <p>
-                                    Şirketimiz bünyesinde faaliyet gösteren Yaman Filo, Sloncar ve ETC markaları ile otomotiv, araç kiralama ve mobilite hizmetleri alanında geniş bir hizmet ağı oluşturulmuştur. Tüm bu hizmetler Yaman Filo Otomotiv İnşaat Turizm İth. ve İhr. San. Tic. Ltd. Şti. tarafından yürütülmektedir.
-                                </p>
-                                <p>
-                                    Manisa ‘da bulunan 2 şubemiz ile müşterilerimize günlük araç kiralama, uzun dönem araç kiralama, filo kiralama ve assistans (yol yardım) hizmetleri sunmaktayız. Modern araç filomuz ve deneyimli ekibimiz ile müşterilerimize güvenli, konforlu ve ekonomik çözümler sağlamayı hedefliyoruz.
-                                </p>
-                                <p>
-                                    Yaman Filo, sektördeki tecrübesi, güçlü marka yapısı ve müşteri odaklı hizmet anlayışı ile otomotiv ve araç kiralama sektöründe güvenilir bir marka olarak büyümeye ve değer üretmeye devam etmektedir.
+                                    Türk Patent ve Marka Kurumu tarafından tescilli marka gücümüz, aktif iki şubemiz, yasal mevzuata tam uyumlu kurumsal yapımız ve 7/24 kesintisiz yol yardım desteğimizle Manisa ve İzmir&apos;de araç kiralama, filo yönetimi ve ikinci el otomotiv standartlarını belirlemeye devam ediyoruz.
                                 </p>
                             </div>
                         </div>
@@ -65,7 +77,7 @@ export const About = () => {
                             <div className="w-14 h-14 rounded-2xl bg-primary-500 flex items-center justify-center mb-8 shadow-lg shadow-primary-500/20">
                                 <Target size={28} />
                             </div>
-                            <h3 className="text-3xl font-black mb-6 tracking-tight">Vizyonumuz</h3>
+                            <h2 className="text-3xl font-black mb-6 tracking-tight">Vizyonumuz</h2>
                             <p className="text-gray-400 text-lg leading-relaxed font-medium">
                                 Otomotiv ve araç kiralama sektöründe güvenilirliği, kaliteli hizmet anlayışı ve güçlü marka yapısı ile tercih edilen; yenilikçi çözümleri ve sürdürülebilir büyüme yaklaşımıyla Manisa ve Türkiye genelinde sektörün öncü markalarından biri olmak.
                             </p>
@@ -81,7 +93,7 @@ export const About = () => {
                             <div className="w-14 h-14 rounded-2xl bg-[#EEEEEE] flex items-center justify-center mb-8 border border-[#E5E5E5]">
                                 <Rocket size={28} className="text-primary-500" />
                             </div>
-                            <h3 className="text-3xl font-black mb-6 tracking-tight">Misyonumuz</h3>
+                            <h2 className="text-3xl font-black mb-6 tracking-tight">Misyonumuz</h2>
                             <p className="text-[#777777] text-lg leading-relaxed font-medium">
                                 Müşteri memnuniyetini her zaman ön planda tutarak; güvenilir, konforlu ve ekonomik araç kiralama ve filo çözümleri sunmak, modern araç filomuz ve profesyonel hizmet anlayışımız ile bireysel ve kurumsal müşterilerinin ihtiyaçlarına hızlı ve kaliteli çözümler üretmek.
                             </p>
@@ -128,7 +140,7 @@ export const About = () => {
                                 <div className="w-12 h-12 rounded-xl bg-white border border-[#E5E5E5] flex items-center justify-center mb-8 text-primary-500 group-hover:bg-primary-500 group-hover:text-white transition-all duration-500 shadow-sm">
                                     {value.icon}
                                 </div>
-                                <h4 className="text-xl font-black text-[#111111] mb-4 tracking-tight uppercase">{value.title}</h4>
+                                <h3 className="text-xl font-black text-[#111111] mb-4 tracking-tight uppercase">{value.title}</h3>
                                 <p className="text-[#777777] text-sm leading-relaxed font-medium">{value.desc}</p>
                             </div>
                         ))}

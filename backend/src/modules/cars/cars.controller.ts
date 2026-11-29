@@ -1,7 +1,13 @@
 import { Request, Response, NextFunction } from 'express';
+import type { CarWithBranch } from './cars.types.js';
 import * as carsService from './cars.service.js';
 import { auditService } from '../audit/audit.service.js';
 import { CreateCarInput, UpdateCarInput, carQuerySchema } from './cars.validators.js';
+
+function toPublicCar({ plateNumber, ...car }: CarWithBranch) {
+    void plateNumber;
+    return car;
+}
 
 export async function listCars(
     req: Request,
@@ -15,7 +21,18 @@ export async function listCars(
         res.json({
             success: true,
             ...result,
+            data: result.data.map(toPublicCar),
         });
+    } catch (error) {
+        next(error);
+    }
+}
+
+export async function listAdminCars(req: Request, res: Response, next: NextFunction): Promise<void> {
+    try {
+        const result = await carsService.listCars(carQuerySchema.parse(req.query));
+        res.set('Cache-Control', 'private, no-store');
+        res.json({ success: true, ...result });
     } catch (error) {
         next(error);
     }
@@ -30,7 +47,7 @@ export async function getCarById(
         const car = await carsService.getCarById(req.params.id!);
         res.json({
             success: true,
-            data: car,
+            data: toPublicCar(car),
         });
     } catch (error) {
         next(error);
