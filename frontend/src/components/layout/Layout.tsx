@@ -9,6 +9,15 @@ import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { logoutUser } from '../../features/auth/authSlice';
 import { carService } from '../../services/api';
 
+const phoneHref = 'tel:05462392626';
+const whatsappHref = 'https://wa.me/905462392626';
+
+const WhatsAppIcon = ({ className }: { className: string }) => (
+    <svg viewBox="0 0 24 24" aria-hidden="true" className={className}>
+        <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 0 0 1.333 4.982L2 22l5.202-1.364a9.92 9.92 0 0 0 4.804 1.233h.004c5.507 0 9.99-4.479 9.992-9.985.002-2.668-1.037-5.176-2.927-7.07C17.186 2.92 14.68 2.001 12.012 2zm5.727 14.043c-.315.89-.927 1.6-1.745 2.033-.426.223-.88.358-1.346.4-1.258.115-2.522-.193-3.666-.867a10.82 10.82 0 0 1-4.22-4.218 8.16 8.16 0 0 1-.958-3.048c-.027-.852.274-1.684.857-2.3.208-.219.46-.388.74-.492.203-.075.418-.112.634-.11h.466c.153.003.303.048.43.13.178.113.313.284.382.484.288.706.672 1.383 1.144 2.014.12.16.173.36.143.559a.86.86 0 0 1-.363.535l-.578.434c-.16.12-.227.332-.162.524.364.717.854 1.372 1.45 1.93.567.534 1.217.962 1.927 1.267.185.08.402.03.535-.12l.537-.537c.137-.137.333-.204.526-.18.66.082 1.312.247 1.938.491.226.087.397.27.467.502.262.868.106 1.796-.425 2.534z" />
+    </svg>
+);
+
 export const Layout = ({ children }: { children?: React.ReactNode }) => {
     const [isMenuOpen, setIsMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
@@ -21,6 +30,8 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
     const pathname = usePathname() || '';
     const router = useRouter();
     const isAdmin = pathname.startsWith('/admin');
+    const isHome = pathname === '/';
+    const mobileMenuClasses = isHome ? 'lg:pointer-fine:hidden' : 'lg:hidden';
 
     const franchiseEnabled = settingsData.franchiseEnabled !== 'false';
 
@@ -58,14 +69,14 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
         <div className="min-h-screen bg-dark-bg flex flex-col font-sans overflow-x-hidden">
             {/* Header: Pure Luxury Dark Navigation */}
             <header className={`fixed top-0 w-full z-50 transition-all duration-300 ${scrolled || isMenuOpen ? 'bg-[#222222]/90 backdrop-blur-xl border-b border-[#E5E5E5] shadow-2xl' : (isAdmin ? 'bg-white/90 backdrop-blur-md border-b border-[#E5E5E5]' : 'bg-transparent')}`}>
-                <div className="container mx-auto px-4 sm:px-6 py-5 flex items-center justify-between transition-all duration-300">
-                    <Link href="/" className="flex items-center gap-3 group" onClick={() => {
+                <div className={`container mx-auto flex items-center justify-between gap-2 py-5 transition-all duration-300 sm:px-6 ${isHome ? 'px-3' : 'px-4'}`}>
+                    <Link href="/" className={`group flex items-center ${isHome ? 'gap-2 sm:gap-3' : 'gap-3'}`} onClick={() => {
                         if (pathname === '/') {
                             window.dispatchEvent(new CustomEvent('reset-filters'));
                             window.scrollTo({ top: 0, behavior: 'smooth' });
                         }
                     }}>
-                        <div className="relative">
+                        <div className="relative shrink-0">
                             <img
                                 src={logo.src}
                                 alt="Yaman Filo"
@@ -76,14 +87,14 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                             </div>
                         </div>
                         <div className="flex flex-col">
-                            <span className={`font-black text-xl tracking-tight uppercase leading-none transition-colors duration-300 ${scrolled ? 'text-white' : 'text-[#111111]'}`}>
+                            <span className={`whitespace-nowrap font-black tracking-tight uppercase leading-none transition-colors duration-300 ${isHome ? 'text-sm sm:text-xl' : 'text-xl'} ${scrolled || isMenuOpen ? 'text-white' : 'text-[#111111]'}`}>
                                 YAMAN<span className="text-primary-500"> FİLO</span>
                             </span>
                         </div>
                     </Link>
 
                     {/* Desktop Navigation: Upper-Right */}
-                    <nav className="hidden lg:flex items-center gap-5 xl:gap-10">
+                    <nav className={`hidden items-center gap-5 xl:gap-10 ${isHome ? 'lg:pointer-fine:flex' : 'lg:flex'}`}>
                         {!isAdmin ? (
                             <>
                                 {[
@@ -152,20 +163,31 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                         )}
                     </nav>
 
-                    {/* Mobile Menu Button */}
-                    <button
-                        className={`lg:hidden p-3 rounded-2xl border transition-all active:scale-90 ${scrolled || isMenuOpen ? 'bg-white/10 border-white/20 text-white' : 'bg-[#F5F5F5] border-[#E5E5E5] text-[#111111]'}`}
+                    <div className={`flex shrink-0 items-center gap-1 sm:gap-2 ${mobileMenuClasses}`}>
+                        {isHome && (
+                            <nav aria-label="İletişim kısayolları" className="flex items-center gap-1 sm:gap-2">
+                                <a href={phoneHref} aria-label="Telefonla Ara" className="grid size-11 place-items-center rounded-xl bg-primary-500 text-white hover:bg-primary-600">
+                                    <Phone aria-hidden="true" size={20} />
+                                </a>
+                                <a href={whatsappHref} aria-label="WhatsApp Destek" target="_blank" rel="noopener noreferrer" className="grid size-11 place-items-center rounded-xl bg-[#167542] text-white hover:bg-[#116238]">
+                                    <WhatsAppIcon className="size-5 fill-current" />
+                                </a>
+                            </nav>
+                        )}
+                        <button
+                        className={`grid place-items-center rounded-2xl border transition-all active:scale-90 ${isHome ? 'size-11' : 'p-3'} ${scrolled || isMenuOpen ? 'bg-white/10 border-white/20 text-white' : 'bg-[#F5F5F5] border-[#E5E5E5] text-[#111111]'}`}
                         aria-label={isMenuOpen ? "Menüyü kapat" : "Menüyü aç"}
                         aria-expanded={isMenuOpen}
                         onClick={() => setIsMenuOpen(!isMenuOpen)}
                     >
                         {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-                    </button>
+                        </button>
+                    </div>
                 </div>
 
                 {/* Mobile Menu: Luxury Dark Overlay */}
                 {isMenuOpen && (
-                    <div className="lg:hidden fixed top-0 left-0 w-full h-dvh overflow-y-auto overscroll-contain bg-[#222222]/98 backdrop-blur-xl px-6 pt-24 pb-8 flex flex-col gap-5 z-[-1] animate-fade-in sm:px-8">
+                    <div className={`fixed top-0 left-0 w-full h-dvh overflow-y-auto overscroll-contain bg-[#222222]/98 backdrop-blur-xl px-6 pt-24 pb-8 flex flex-col gap-5 z-[-1] animate-fade-in sm:px-8 ${mobileMenuClasses}`}>
                         {!isAdmin ? (
                             <>
                                 {[
@@ -266,42 +288,37 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                 {children}
             </main>
 
-            {/* Floating Action Buttons for Call and WhatsApp */}
             {!isAdmin && (
-                <div className="fixed bottom-6 right-6 z-[999] flex flex-col gap-3">
+                <nav aria-label="İletişim kısayolları" className={`mx-auto w-full max-w-md grid-cols-2 gap-2 px-4 pb-6 lg:pointer-fine:fixed lg:pointer-fine:bottom-6 lg:pointer-fine:right-6 lg:pointer-fine:z-30 lg:pointer-fine:flex lg:pointer-fine:w-auto lg:pointer-fine:flex-col lg:pointer-fine:gap-3 lg:pointer-fine:p-0 ${isHome ? 'hidden' : 'grid'}`}>
                     {/* Telefonla Ara Button */}
                     <a
-                        href="tel:05462392626"
-                        className="group flex items-center justify-center w-14 h-14 bg-primary-500 text-white rounded-full shadow-[0_8px_30px_rgba(227,6,19,0.3)] hover:shadow-[0_8px_30px_rgba(227,6,19,0.5)] transition-all duration-300 hover:scale-110 relative"
+                        href={phoneHref}
+                        className="group relative flex min-h-12 items-center justify-center gap-2 rounded-xl bg-primary-500 px-2 py-2 text-white transition-colors hover:bg-primary-600 lg:pointer-fine:h-14 lg:pointer-fine:w-14 lg:pointer-fine:rounded-full lg:pointer-fine:shadow-lg"
                         aria-label="Telefonla Ara"
                         title="Telefonla Ara"
                     >
-                        {/* Tooltip */}
-                        <span className="absolute right-16 bg-[#222222] text-white text-xs font-bold px-3 py-1.5 rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap shadow-md border border-white/10">
+                        <Phone aria-hidden="true" className="h-5 w-5 shrink-0 lg:pointer-fine:h-6 lg:pointer-fine:w-6" />
+                        <span className="text-xs font-bold lg:pointer-fine:pointer-events-none lg:pointer-fine:absolute lg:pointer-fine:right-16 lg:pointer-fine:whitespace-nowrap lg:pointer-fine:rounded-lg lg:pointer-fine:bg-[#222222] lg:pointer-fine:px-3 lg:pointer-fine:py-1.5 lg:pointer-fine:opacity-0 lg:pointer-fine:group-hover:opacity-100 lg:pointer-fine:group-focus-visible:opacity-100">
                             Telefonla Ara
                         </span>
-                        <Phone className="w-6 h-6 animate-pulse" />
                     </a>
 
                     {/* WhatsApp Button */}
                     <a
-                        href="https://wa.me/905462392626"
+                        href={whatsappHref}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="group flex items-center justify-center w-14 h-14 bg-[#25D366] text-white rounded-full shadow-[0_8px_30px_rgba(37,211,102,0.3)] hover:shadow-[0_8px_30px_rgba(37,211,102,0.5)] transition-all duration-300 hover:scale-110 relative"
+                        className="group relative flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[#167542] px-2 py-2 text-white transition-colors hover:bg-[#116238] lg:pointer-fine:h-14 lg:pointer-fine:w-14 lg:pointer-fine:rounded-full lg:pointer-fine:bg-[#25D366] lg:pointer-fine:shadow-lg"
                         aria-label="WhatsApp Destek"
                         title="WhatsApp Destek"
                     >
-                        {/* Tooltip */}
-                        <span className="absolute right-16 bg-[#222222] text-white text-xs font-bold px-3 py-1.5 rounded-lg opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity duration-300 whitespace-nowrap shadow-md border border-white/10">
-                            WhatsApp Destek
-                        </span>
                         {/* WhatsApp Custom SVG Icon */}
-                        <svg viewBox="0 0 24 24" className="w-6 h-6 fill-current">
-                            <path d="M12.012 2c-5.506 0-9.989 4.478-9.99 9.984a9.96 9.96 0 0 0 1.333 4.982L2 22l5.202-1.364a9.92 9.92 0 0 0 4.804 1.233h.004c5.507 0 9.99-4.479 9.992-9.985.002-2.668-1.037-5.176-2.927-7.07C17.186 2.92 14.68 2.001 12.012 2zm5.727 14.043c-.315.89-.927 1.6-1.745 2.033-.426.223-.88.358-1.346.4-1.258.115-2.522-.193-3.666-.867a10.82 10.82 0 0 1-4.22-4.218 8.16 8.16 0 0 1-.958-3.048c-.027-.852.274-1.684.857-2.3.208-.219.46-.388.74-.492.203-.075.418-.112.634-.11h.466c.153.003.303.048.43.13.178.113.313.284.382.484.288.706.672 1.383 1.144 2.014.12.16.173.36.143.559a.86.86 0 0 1-.363.535l-.578.434c-.16.12-.227.332-.162.524.364.717.854 1.372 1.45 1.93.567.534 1.217.962 1.927 1.267.185.08.402.03.535-.12l.537-.537c.137-.137.333-.204.526-.18.66.082 1.312.247 1.938.491.226.087.397.27.467.502.262.868.106 1.796-.425 2.534z" />
-                        </svg>
+                        <WhatsAppIcon className="h-5 w-5 shrink-0 fill-current lg:pointer-fine:h-6 lg:pointer-fine:w-6" />
+                        <span className="text-xs font-bold lg:pointer-fine:pointer-events-none lg:pointer-fine:absolute lg:pointer-fine:right-16 lg:pointer-fine:whitespace-nowrap lg:pointer-fine:rounded-lg lg:pointer-fine:bg-[#222222] lg:pointer-fine:px-3 lg:pointer-fine:py-1.5 lg:pointer-fine:opacity-0 lg:pointer-fine:group-hover:opacity-100 lg:pointer-fine:group-focus-visible:opacity-100">
+                            WhatsApp
+                        </span>
                     </a>
-                </div>
+                </nav>
             )}
 
             {/* Footer */}

@@ -367,7 +367,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
     return (
         <div className="space-y-12 pb-20 min-h-screen">
             {/* Hero Section: Panoramic Luxury Restoration */}
-            <section className="hidden md:flex relative min-h-[600px] sm:min-h-[900px] lg:min-h-screen items-center justify-center px-4 overflow-hidden -mt-[88px] pt-[120px] sm:pt-[88px] pb-16 sm:pb-40 bg-white">
+            <section className="hidden lg:flex relative min-h-screen items-center justify-center px-4 overflow-hidden -mt-[88px] pt-[88px] pb-40 bg-white">
                 {/* Layer 1 (Deepest): Background texture */}
                 <div className="absolute bottom-[12%] left-0 w-full flex justify-center pointer-events-none z-0 hidden sm:flex" aria-hidden="true">
                     <span className="text-[15vw] font-black text-[#F5F5F5] tracking-tighter leading-none select-none uppercase whitespace-nowrap">
@@ -539,9 +539,9 @@ export const Home = ({ initialFleet }: HomeProps) => {
 
 
             {/* Mobile Search Form (Inline) */}
-            <div className="md:hidden relative z-20 px-4 pt-28">
-                <div className="bg-white rounded-[2.5rem] border border-[#E5E5E5] shadow-[0_15px_50px_-15px_rgba(0,0,0,0.1)] p-6 space-y-5">
-                    <div className="flex items-center justify-between pb-3 border-b border-gray-100">
+            <div className="relative z-20 mx-auto max-w-xl px-3 pt-24 sm:px-4 lg:hidden">
+                <div className="space-y-4 rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-[0_15px_50px_-15px_rgba(0,0,0,0.1)] sm:space-y-5 sm:p-6">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
                         <h1 className="text-base font-black text-[#111111] tracking-tight uppercase flex items-center gap-2">
                             <Sparkles className="w-4 h-4 text-primary-500 animate-pulse" /> Manisa Araç Kiralama
                         </h1>
@@ -615,9 +615,13 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                     }}
                                     dateFormat="dd/MM/yyyy"
                                     locale="tr"
+                                    wrapperClassName="min-w-0 flex-1"
                                     placeholderText="Alış Tarihi Seçiniz"
-                                    className="w-full bg-transparent border-none p-0 text-[#111111] font-semibold text-sm outline-none cursor-pointer focus:ring-0"
+                                    className="w-full bg-transparent border-none p-0 text-[#111111] font-semibold text-base outline-none cursor-pointer focus:ring-0"
                                     minDate={new Date()}
+                                    previousMonthAriaLabel="Önceki ay"
+                                    nextMonthAriaLabel="Sonraki ay"
+                                    portalId="home-rental-calendar"
                                     withPortal
                                 />
                                 <span className="text-[10px] font-black text-primary-500 bg-primary-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 ml-2 flex items-center gap-1">
@@ -639,9 +643,13 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                     }}
                                     dateFormat="dd/MM/yyyy"
                                     locale="tr"
+                                    wrapperClassName="min-w-0 flex-1"
                                     placeholderText="Bırakış Tarihi Seçiniz"
-                                    className="w-full bg-transparent border-none p-0 text-[#111111] font-semibold text-sm outline-none cursor-pointer focus:ring-0"
+                                    className="w-full bg-transparent border-none p-0 text-[#111111] font-semibold text-base outline-none cursor-pointer focus:ring-0"
                                     minDate={parseDateString(filters.pickupDate) || new Date()}
+                                    previousMonthAriaLabel="Önceki ay"
+                                    nextMonthAriaLabel="Sonraki ay"
+                                    portalId="home-rental-calendar"
                                     withPortal
                                 />
                                 <span className="text-[10px] font-black text-primary-500 bg-primary-500/10 px-2 py-0.5 rounded-md uppercase tracking-wider shrink-0 ml-2 flex items-center gap-1">
@@ -658,15 +666,15 @@ export const Home = ({ initialFleet }: HomeProps) => {
                                 document.getElementById('fleet')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                             }, 100);
                         }}
-                        className="w-full h-14 bg-primary-500 hover:bg-primary-600 text-white font-black tracking-widest rounded-2xl shadow-lg shadow-primary-500/20 transition-all flex items-center justify-center gap-2 text-sm uppercase"
+                        className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-primary-500 px-3 py-3 text-sm font-black uppercase tracking-wide text-white shadow-lg shadow-primary-500/20 transition-colors hover:bg-primary-600"
                     >
-                        <Search className="w-5 h-5" /> Müsait Araçları Bul
+                        <Search className="h-5 w-5 shrink-0" /> Müsait Araçları Bul
                     </button>
                 </div>
             </div>
 
             {/* Campaign Carousel */}
-            <div className="container mx-auto px-4 mt-6 md:mt-24">
+            <div className="container mx-auto px-4 mt-6 lg:mt-24">
                 <CampaignCarousel />
             </div>
 
