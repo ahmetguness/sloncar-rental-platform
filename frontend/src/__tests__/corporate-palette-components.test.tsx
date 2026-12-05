@@ -57,18 +57,18 @@ describe('Button component corporate palette', () => {
 });
 
 describe('Input component corporate palette', () => {
-    it('6.1 - has white background and #E5E5E5 border', () => {
+    it('6.1 - has a white background and gray-200 border', () => {
         render(<Input placeholder="test" />);
         const input = screen.getByPlaceholderText('test');
         expect(input.className).toContain('bg-white');
-        expect(input.className).toContain('border-[#E5E5E5]');
+        expect(input.className).toContain('border-gray-200');
     });
 
-    it('6.2 - has #111111 text and #AAAAAA placeholder', () => {
+    it('6.2 - has #111111 text and #999999 placeholder', () => {
         render(<Input placeholder="test" />);
         const input = screen.getByPlaceholderText('test');
         expect(input.className).toContain('text-[#111111]');
-        expect(input.className).toContain('placeholder-[#AAAAAA]');
+        expect(input.className).toContain('placeholder-[#999999]');
     });
 
     it('6.3 - has primary-500 focus ring', () => {

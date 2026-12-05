@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
  
 // Mock Prisma client for modules that instantiate it directly (like auditService)
 vi.mock('@prisma/client', () => ({
@@ -18,7 +18,7 @@ vi.mock('../src/modules/audit/audit.service.js', () => ({
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -89,8 +89,8 @@ vi.mock('../src/lib/prisma.js', () => {
 });
 
 describe('Admin Module', () => {
-    const adminToken = signToken({ userId: 'admin-123', email: 'admin@test.com', role: 'ADMIN' });
-    const userTokens = signToken({ userId: 'user-123', email: 'user@test.com', role: 'USER' });
+    const adminToken = issueTestToken({ userId: 'admin-123', email: 'admin@test.com', role: 'ADMIN' });
+    const userTokens = issueTestToken({ userId: 'user-123', email: 'user@test.com', role: 'USER' });
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -98,15 +98,15 @@ describe('Admin Module', () => {
 
     describe('GET /api/admin/dashboard', () => {
         it('should return dashboard stats for admin', async () => {
-            (prisma.booking.count as any).mockResolvedValue(10);
-            (prisma.booking.aggregate as any).mockResolvedValue({ _sum: { totalPrice: 50000 } });
-            (prisma.car.count as any).mockResolvedValue(20);
-            (prisma.user.count as any).mockResolvedValue(15);
-            (prisma.booking.findMany as any).mockResolvedValue([]);
-            (prisma.franchiseApplication.count as any).mockResolvedValue(2);
-            (prisma.franchiseApplication.findMany as any).mockResolvedValue([]);
-            (prisma.insurance.count as any).mockResolvedValue(5);
-            (prisma.insurance.findMany as any).mockResolvedValue([]);
+            vi.mocked(prisma.booking.count, { partial: true }).mockResolvedValue(10);
+            vi.mocked(prisma.booking.aggregate, { partial: true }).mockResolvedValue({ _sum: { totalPrice: 50000 } });
+            vi.mocked(prisma.car.count, { partial: true }).mockResolvedValue(20);
+            vi.mocked(prisma.user.count, { partial: true }).mockResolvedValue(15);
+            vi.mocked(prisma.booking.findMany, { partial: true }).mockResolvedValue([]);
+            vi.mocked(prisma.franchiseApplication.count, { partial: true }).mockResolvedValue(2);
+            vi.mocked(prisma.franchiseApplication.findMany, { partial: true }).mockResolvedValue([]);
+            vi.mocked(prisma.insurance.count, { partial: true }).mockResolvedValue(5);
+            vi.mocked(prisma.insurance.findMany, { partial: true }).mockResolvedValue([]);
 
             const res = await request(app)
                 .get('/api/admin/dashboard')
@@ -129,11 +129,11 @@ describe('Admin Module', () => {
 
     describe('GET /api/admin/users', () => {
         it('should list users for admin', async () => {
-            (prisma.user.findMany as any).mockResolvedValue([
+            vi.mocked(prisma.user.findMany, { partial: true }).mockResolvedValue([
                 { id: '1', name: 'User 1', email: 'u1@test.com', role: 'USER' },
                 { id: '2', name: 'Admin 1', email: 'a1@test.com', role: 'ADMIN' },
             ]);
-            (prisma.user.count as any).mockResolvedValue(2);
+            vi.mocked(prisma.user.count, { partial: true }).mockResolvedValue(2);
 
             const res = await request(app)
                 .get('/api/admin/users')
@@ -154,8 +154,8 @@ describe('Admin Module', () => {
                 role: 'ADMIN'
             };
 
-            (prisma.user.findUnique as any).mockResolvedValue(null);
-            (prisma.user.create as any).mockResolvedValue({
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(null);
+            vi.mocked(prisma.user.create, { partial: true }).mockResolvedValue({
                 id: 'new-id',
                 name: newUser.name,
                 email: newUser.email,
@@ -174,7 +174,7 @@ describe('Admin Module', () => {
 
     describe('DELETE /api/admin/users/:id', () => {
         it('should delete a user as admin', async () => {
-            (prisma.user.delete as any).mockResolvedValue({ id: '1', name: 'Deleted User', email: 'deleted@test.com' });
+            vi.mocked(prisma.user.delete, { partial: true }).mockResolvedValue({ id: '1', name: 'Deleted User', email: 'deleted@test.com' });
 
             const res = await request(app)
                 .delete('/api/admin/users/1')
@@ -187,7 +187,7 @@ describe('Admin Module', () => {
 
     describe('PATCH /api/admin/users/:id', () => {
         it('should update user role as admin', async () => {
-            (prisma.user.update as any).mockResolvedValue({ id: '1', role: 'ADMIN' });
+            vi.mocked(prisma.user.update, { partial: true }).mockResolvedValue({ id: '1', role: 'ADMIN' });
 
             const res = await request(app)
                 .patch('/api/admin/users/1')
@@ -196,14 +196,17 @@ describe('Admin Module', () => {
 
             expect(res.status).toBe(200);
             expect(res.body.data.role).toBe('ADMIN');
+            expect(prisma.user.update).toHaveBeenCalledWith(expect.objectContaining({
+                data: expect.objectContaining({ sessionVersion: { increment: 1 } }),
+            }));
         });
     });
 
     describe('GET /api/admin/revenue', () => {
         it('should return revenue analytics', async () => {
-            (prisma.booking.groupBy as any).mockResolvedValue([]);
-            (prisma.booking.findFirst as any).mockResolvedValue({ pickupDate: new Date() });
-            (prisma.booking.findMany as any).mockResolvedValue([]);
+            vi.mocked(prisma.booking.groupBy, { partial: true }).mockResolvedValue([]);
+            vi.mocked(prisma.booking.findFirst, { partial: true }).mockResolvedValue({ pickupDate: new Date() });
+            vi.mocked(prisma.booking.findMany, { partial: true }).mockResolvedValue([]);
 
             const res = await request(app)
                 .get('/api/admin/revenue')
@@ -217,7 +220,7 @@ describe('Admin Module', () => {
 
     describe('POST /api/admin/notifications/mark-read', () => {
         it('should mark a notification as read', async () => {
-            (prisma.booking.update as any).mockResolvedValue({});
+            vi.mocked(prisma.booking.update, { partial: true }).mockResolvedValue({});
 
             const res = await request(app)
                 .post('/api/admin/notifications/mark-read')
@@ -231,9 +234,9 @@ describe('Admin Module', () => {
 
     describe('POST /api/admin/notifications/mark-all-read', () => {
         it('should mark all notifications as read', async () => {
-            (prisma.booking.updateMany as any).mockResolvedValue({ count: 5 });
-            (prisma.franchiseApplication.updateMany as any).mockResolvedValue({ count: 2 });
-            (prisma.insurance.updateMany as any).mockResolvedValue({ count: 1 });
+            vi.mocked(prisma.booking.updateMany, { partial: true }).mockResolvedValue({ count: 5 });
+            vi.mocked(prisma.franchiseApplication.updateMany, { partial: true }).mockResolvedValue({ count: 2 });
+            vi.mocked(prisma.insurance.updateMany, { partial: true }).mockResolvedValue({ count: 1 });
 
             const res = await request(app)
                 .post('/api/admin/notifications/mark-all-read')

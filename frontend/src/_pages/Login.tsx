@@ -33,6 +33,7 @@ export const Login = () => {
     const [rememberMe, setRememberMe] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [generalError, setGeneralError] = useState<string | null>(null);
+    const [kvkkAccepted, setKvkkAccepted] = useState(false);
     const [registerSuccess, setRegisterSuccess] = useState<string | null>(null);
     const [errors, setErrors] = useState<FormErrors>({});
 
@@ -116,7 +117,7 @@ export const Login = () => {
         setIsSubmitting(true);
         try {
             const cleanedPhone = phone.replace(/\D/g, '');
-            const base = { name: name.trim(), email: email.trim(), password, phone: cleanedPhone || undefined, emailCampaignEnabled };
+            const base = { name: name.trim(), email: email.trim(), password, phone: cleanedPhone || undefined, emailCampaignEnabled, kvkkAccepted };
             let registerData;
             if (membershipType === 'INDIVIDUAL') {
                 registerData = { ...base, membershipType: 'INDIVIDUAL' as const, tcNo: tcNo || undefined };
@@ -360,9 +361,10 @@ export const Login = () => {
                                 Zaten hesabınız var mı?{' '}
                                 <button type="button" onClick={() => setTab('login')} className="text-primary-500 font-bold hover:underline">Giriş Yap</button>
                             </p>
-                            <p className="text-xs text-[#777777]">
-                                Kişisel verileriniz hakkında <Link href="/sozlesmeler/kvkk" className="font-bold text-primary-600 hover:underline">KVKK metnini</Link> okuyabilirsiniz.
-                            </p>
+                            <label className="flex items-center gap-2 text-xs text-[#777777]">
+                                <input type="checkbox" required checked={kvkkAccepted} onChange={e => setKvkkAccepted(e.target.checked)} />
+                                Kişisel verileriniz hakkında <Link href="/sozlesmeler/kvkk" className="font-bold text-primary-600 hover:underline">KVKK metnini</Link> okudum ve onaylıyorum.
+                            </label>
                         </form>
                         )
                     )}

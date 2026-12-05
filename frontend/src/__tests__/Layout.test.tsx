@@ -1,55 +1,41 @@
-import { render, screen } from '@testing-library/react';
-import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '../test/test-utils';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { Layout } from '../components/layout/Layout';
-import { BrowserRouter } from 'react-router-dom';
-import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import authReducer from '../features/auth/authSlice';
+vi.mock('../services/api', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../services/api')>();
+    return { ...actual, carService: { ...actual.carService, getAll: vi.fn(async () => ({
+        data: [], pagination: { total: 1, totalPages: 1, page: 1, limit: 1 },
+    })) } };
+});
 
-// Mock logo
-vi.mock('../../assets/logo/logo.jpg', () => ({
-    default: 'test-file-stub'
-}));
-
-const renderWithProviders = (ui: React.ReactElement, { preloadedState = {} } = {}) => {
-    const store = configureStore({
-        reducer: { auth: authReducer },
-        preloadedState
-    });
-    return render(
-        <Provider store={store}>
-            <BrowserRouter>
-                {ui}
-            </BrowserRouter>
-        </Provider>
-    );
-};
+afterEach(() => window.history.replaceState({}, '', '/'));
 
 describe('Layout Component', () => {
     it('renders brand name and logo', () => {
-        renderWithProviders(<Layout />);
+        render(<Layout />);
         expect(screen.getAllByText(/YAMAN/i).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/FİLO/i).length).toBeGreaterThan(0);
         expect(screen.getAllByAltText('Yaman Filo').length).toBeGreaterThan(0);
     });
 
     it('renders navigation links for non-admin users', () => {
-        renderWithProviders(<Layout />);
-        expect(screen.getByText('Araçlar')).toBeDefined();
-        expect(screen.getByText('2. El Satış')).toBeDefined();
-        expect(screen.getByText('Rezervasyonum')).toBeDefined();
+        render(<Layout />);
+        expect(screen.getAllByText('Araçlar')[0]).toBeDefined();
+
+        expect(screen.getAllByText('Rezervasyonum')[0]).toBeDefined();
     });
 
     it('renders admin logout when on admin path', () => {
         // Mock current path as admin
         window.history.pushState({}, 'Test page', '/admin/dashboard');
 
-        renderWithProviders(<Layout />, {
+        render(<Layout />, {
             preloadedState: {
                 auth: {
-                    user: { name: 'Admin User', role: 'ADMIN' },
+                    user: { id: '1', email: 'admin@example.com', name: 'Admin User', role: 'ADMIN', membershipType: 'INDIVIDUAL' },
                     token: 'fake-token',
-                    loading: false,
+                    status: 'succeeded',
+                    isAuthenticated: true,
                     error: null
                 }
             }

@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../../utils/apiError';
+import type { User } from '../../services/types';
 import React, { useEffect, useState } from 'react';
 import { adminService } from '../../services/api';
 import { useToast } from '../ui/Toast';
@@ -9,10 +11,8 @@ import { Loader2, Megaphone, CalendarCheck, ShieldCheck, UserPlus } from 'lucide
 interface SettingsModalProps {
     isOpen: boolean;
     onClose: () => void;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    user: any;
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    onUpdate: (user: any) => void;
+    user: User | null;
+    onUpdate: (user: User) => void;
 }
 
 const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; color: string }> = ({ checked, onChange, color }) => {
@@ -50,8 +50,8 @@ const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, user, on
             addToast('Ayarlar güncellendi', 'success');
             onUpdate(res.data.user);
             onClose();
-        } catch (error: any) { // eslint-disable-line @typescript-eslint/no-explicit-any
-            addToast(error.response?.data?.error?.message || 'Ayarlar güncellenemedi', 'error');
+        } catch (error) {
+            addToast(getApiErrorResponse(error)?.data?.error?.message || 'Ayarlar güncellenemedi', 'error');
         } finally {
             setLoading(false);
         }

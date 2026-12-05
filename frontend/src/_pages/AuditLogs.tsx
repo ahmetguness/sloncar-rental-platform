@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
 import { useState, useEffect } from 'react';
 import { adminService } from '../services/api';
 import type { ActionLog } from '../services/types';
@@ -20,16 +21,16 @@ export const AuditLogs = () => {
         setLoading(true);
         setError(null);
         try {
-            const params: any = { page, limit: 20 };
+            const params: NonNullable<Parameters<typeof adminService.getAuditLogs>[0]> = { page, limit: 20 };
             if (userId) params.userId = userId;
             if (action) params.action = action;
 
             const res = await adminService.getAuditLogs(params);
             setLogs(res.data);
             setTotalPages(res.pagination.totalPages);
-        } catch (err: any) {
+        } catch (err) {
             console.error(err);
-            setError(err.response?.data?.message || 'Loglar yüklenirken bir hata oluştu');
+            setError(getApiErrorResponse(err)?.data?.message || 'Loglar yüklenirken bir hata oluştu');
         } finally {
             setLoading(false);
         }

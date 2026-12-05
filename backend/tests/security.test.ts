@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeAll, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { extendBooking } from '../src/modules/bookings/bookings.service.js';
+import { issueTestToken, sessionUsers } from './session-fixtures.js';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -43,6 +44,7 @@ vi.mock('../src/lib/prisma.js', () => {
             user: mockUser,
             car: mockCar,
             booking: mockBooking,
+            $transaction: vi.fn(async (callback: (tx: { booking: typeof mockBooking }) => Promise<unknown>) => callback({ booking: mockBooking })),
         },
         prisma: {
             user: mockUser,
@@ -59,8 +61,8 @@ describe('Security Verification', () => {
 
     describe('1. Privilege Escalation (Default Role)', () => {
         it('should assign USER role by default on registration', async () => {
-            (prisma.user.findUnique as any).mockResolvedValue(null);
-            (prisma.user.create as any).mockResolvedValue({
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(null);
+            vi.mocked(prisma.user.create, { partial: true }).mockResolvedValue({
                 id: 'user-123',
                 email: 'security@example.com',
                 role: 'USER',
@@ -78,13 +80,13 @@ describe('Security Verification', () => {
                 });
 
             expect(res.status).toBe(201);
-            const createCalls = (prisma.user.create as any).mock.calls;
+            const createCalls = vi.mocked(prisma.user.create, { partial: true }).mock.calls;
             expect(createCalls[0][0].data.role).toBeUndefined();
         });
     });
 
     describe('2. Direct Access to Admin Routes', () => {
-        const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+        const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
 
         it('should block USER from accessing admin dashboard', async () => {
             const res = await request(app)
@@ -101,45 +103,43 @@ describe('Security Verification', () => {
         });
     });
 
-    describe('3. PII Leakage Protection', () => {
-        it('should require exact match for phone lookup', async () => {
-            (prisma.booking.findMany as any).mockResolvedValue([]);
-            const res = await request(app)
-                .get('/api/bookings/lookup/phone')
-                .query({ phone: '1234567' });
+    describe('Session revocation', () => {
+        it.each(['role changed', 'password reset', 'account deleted'] as const)(
+            'rejects an existing admin session after the %s',
+            async scenario => {
+                const id = 'admin-revocation';
+                const token = issueTestToken({ userId: id, email: 'admin@example.com', role: 'ADMIN' });
 
-            expect(res.status).toBe(200);
-            expect(res.body.data).toHaveLength(0);
+                if (scenario === 'account deleted') {
+                    sessionUsers.delete(id);
+                } else {
+                    sessionUsers.set(id, {
+                        id,
+                        email: 'admin@example.com',
+                        role: scenario === 'role changed' ? 'STAFF' : 'ADMIN',
+                        sessionVersion: 1,
+                    });
+                }
+
+                await request(app).get('/api/admin/dashboard')
+                    .set('Authorization', `Bearer ${token}`)
+                    .expect(401);
+            },
+        );
+    });
+
+    describe('3. PII Leakage Protection', () => {
+        it('scopes extensions to the authenticated booking owner', async () => {
+            vi.mocked(prisma.booking.findUnique).mockResolvedValue(null);
+            await expect(extendBooking('RNT-SEC123', 'different-user', { newDropoffDate: new Date(Date.now() + 86400000) }))
+                .rejects.toMatchObject({ statusCode: 404 });
+            expect(prisma.booking.findUnique).toHaveBeenCalledWith(expect.objectContaining({
+                where: { bookingCode: 'RNT-SEC123', userId: 'different-user' },
+            }));
         });
 
-        it('should mask PII in public booking details', async () => {
-            const mockBooking = {
-                id: 'booking-1',
-                bookingCode: 'RNT-SEC123',
-                customerName: 'S***',
-                customerSurname: 'U***',
-                customerEmail: 's***@example.com',
-                customerPhone: '***3322',
-                customerDriverLicense: '******',
-                pickupDate: new Date(),
-                dropoffDate: new Date(),
-                status: 'RESERVED',
-                paymentStatus: 'UNPAID',
-                car: { brand: 'BMW', model: 'M3', branch: { name: 'Main' } },
-                pickupBranch: { name: 'Main' },
-                dropoffBranch: { name: 'Main' }
-            };
-
-            // Mock the internal logic of masking if we were testing the service,
-            // but here we test the endpoint which calls the service.
-            // In a real integration test, the service would do the masking.
-            // Since we're mocking, we'll return the masked data as if the service worked.
-
-            // Actually, let's see if we can test that the controller/service DOES mask it.
-            // If we mock the service, we can't test that. 
-            // If we mock Prisma, the service will run and mask it.
-
-            (prisma.booking.findUnique as any).mockResolvedValue({
+        it('should exclude PII from public booking details', async () => {
+            vi.mocked(prisma.booking.findUnique, { partial: true }).mockResolvedValue({
                 id: 'booking-1',
                 bookingCode: 'RNT-SEC123',
                 customerName: 'Secret',
@@ -160,9 +160,11 @@ describe('Security Verification', () => {
 
             expect(res.status).toBe(200);
             const b = res.body.data.booking;
-            expect(b.customerName).toBe('S***');
-            expect(b.customerEmail).toContain('s***@');
-            expect(b.customerPhone).toBe('***3322');
+            expect(b.bookingCode).toBe('RNT-SEC123');
+            expect(b).not.toHaveProperty('customerName');
+            expect(b).not.toHaveProperty('customerEmail');
+            expect(b).not.toHaveProperty('customerPhone');
+            expect(b).not.toHaveProperty('customerDriverLicense');
         });
     });
 });

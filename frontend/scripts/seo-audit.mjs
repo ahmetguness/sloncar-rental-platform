@@ -9,7 +9,16 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 try {
   const request = page.request;
-  const staticPublic = ['/', '/araclar', '/hakkimizda', '/ikinci-el', '/bayilik'];
+  const staticPublic = [
+    '/',
+    '/araclar',
+    '/manisa-gunluk-arac-kiralama',
+    '/manisa-osb-filo-kiralama',
+    '/izmir-havalimanindan-manisaya-arac-kiralama',
+    '/hakkimizda',
+    '/ikinci-el',
+    '/bayilik',
+  ];
   const privatePages = ['/giris', '/profil', '/rezervasyonum', '/admin/login',
     '/sifremi-unuttum', '/sifre-sifirla', '/eposta-dogrula', '/sozlesmeler/kvkk'];
   const robots = await request.get(base + '/robots.txt');
@@ -96,7 +105,7 @@ try {
           if (car.offers) assert.ok(car.offers.price > 0 && car.offers.priceCurrency === 'TRY');
           sale++;
         } else {
-          assert.equal(car.offers, undefined, path);
+          if (car.offers) assert.ok(car.offers.price > 0 && car.offers.priceCurrency === 'TRY', path);
           rental++;
         }
       }

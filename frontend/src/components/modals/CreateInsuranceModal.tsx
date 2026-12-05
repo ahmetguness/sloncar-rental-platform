@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../../utils/apiError';
+import type { InsuranceClient, InsuranceInput } from '../../services/types';
 import React, { useState, useEffect, useRef } from 'react';
 import { adminService } from '../../services/api';
 import { Modal } from '../ui/Modal';
@@ -24,13 +26,13 @@ const CreateInsuranceModal: React.FC<CreateInsuranceModalProps> = ({ onClose, on
     const [loading, setLoading] = useState(false);
     const [localError, setLocalError] = useState<string | null>(null);
     const [searchLoading, setSearchLoading] = useState(false);
-    const [suggestions, setSuggestions] = useState<any[]>([]);
+    const [suggestions, setSuggestions] = useState<InsuranceClient[]>([]);
     const [showSuggestions, setShowSuggestions] = useState(false);
     const suggestionsRef = useRef<HTMLDivElement>(null);
 
-    const [formData, setFormData] = useState<Partial<UserInsurance>>({
+    const [formData, setFormData] = useState<InsuranceInput>({
         month: new Date().toLocaleString('tr-TR', { month: 'long' }).toUpperCase(),
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: new Date().toISOString().slice(0, 10),
         branch: 'TRAFIK',
         amount: 0,
         company: '',
@@ -78,7 +80,7 @@ const CreateInsuranceModal: React.FC<CreateInsuranceModalProps> = ({ onClose, on
         return () => clearTimeout(timer);
     }, [formData.fullName, formData.tcNo]);
 
-    const handleSelectClient = (client: any) => {
+    const handleSelectClient = (client: InsuranceClient) => {
         setFormData(prev => ({
             ...prev,
             fullName: client.fullName,
@@ -103,9 +105,9 @@ const CreateInsuranceModal: React.FC<CreateInsuranceModalProps> = ({ onClose, on
             addToast('Sigorta başarıyla eklendi', 'success');
             onSuccess();
             onClose();
-        } catch (error: any) {
+        } catch (error) {
             console.error(error);
-            setLocalError(error.response?.data?.message || 'Sigorta eklenirken bir hata oluştu');
+            setLocalError(getApiErrorResponse(error)?.data?.message || 'Sigorta eklenirken bir hata oluştu');
         } finally {
             setLoading(false);
         }

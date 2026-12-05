@@ -2,24 +2,23 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
 import * as bookingsService from '../src/modules/bookings/bookings.service.js';
 import { ApiError } from '../src/middlewares/errorHandler.js';
 
 // Mock Services
 vi.mock('../src/modules/bookings/bookings.service.js', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('../src/modules/bookings/bookings.service.js')>();
     return {
         ...actual,
         extendBooking: vi.fn(),
-        payBooking: vi.fn(),
         getBookingByCode: vi.fn(),
     };
 });
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -93,8 +92,8 @@ vi.mock('../src/modules/bookings/booking.validation.service.js', () => ({
 }));
 
 describe('Bookings Module', () => {
-    const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
-    const adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+    const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+    const adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -125,10 +124,10 @@ describe('Bookings Module', () => {
                 kvkkAccepted: true,
             };
 
-            (prisma.car.findUnique as any).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440001', status: 'ACTIVE', branchId: '550e8400-e29b-41d4-a716-446655440000', dailyPrice: 1000 });
-            (prisma.branch.findUnique as any).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440000' });
-            (prisma.booking.findUnique as any).mockResolvedValue(null);
-            (prisma.booking.create as any).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440002', bookingCode: 'RNT-ABC123', ...bookingData });
+            vi.mocked(prisma.car.findUnique, { partial: true }).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440001', status: 'ACTIVE', branchId: '550e8400-e29b-41d4-a716-446655440000', dailyPrice: 1000 });
+            vi.mocked(prisma.branch.findUnique, { partial: true }).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440000' });
+            vi.mocked(prisma.booking.findUnique, { partial: true }).mockResolvedValue(null);
+            vi.mocked(prisma.booking.create, { partial: true }).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440002', bookingCode: 'RNT-ABC123', ...bookingData });
 
             const res = await request(app)
                 .post('/api/bookings')
@@ -151,7 +150,7 @@ describe('Bookings Module', () => {
     });
 
     describe('GET /api/bookings/:code', () => {
-        it('should return booking details by code with masked PII', async () => {
+        it('should return only public booking fields', async () => {
             const mockBooking = {
                 id: 'booking-1',
                 bookingCode: 'RNT-ABC123',
@@ -168,67 +167,65 @@ describe('Bookings Module', () => {
                 dropoffBranch: { name: 'Main' }
             };
 
-            (bookingsService.getBookingByCode as any).mockResolvedValue(mockBooking);
+            vi.mocked(bookingsService.getBookingByCode, { partial: true }).mockResolvedValue(mockBooking);
 
             const res = await request(app).get('/api/bookings/RNT-ABC123');
 
             expect(res.status).toBe(200);
-            expect(res.body.data.booking.customerName).toBe('J***');
+            expect(res.body.data.booking.bookingCode).toBe('RNT-ABC123');
+            expect(res.body.data.booking).not.toHaveProperty('customerName');
         });
 
         it('should return 404 for non-existent code', async () => {
-            (bookingsService.getBookingByCode as any).mockRejectedValue(ApiError.notFound('Not found'));
+            vi.mocked(bookingsService.getBookingByCode, { partial: true }).mockRejectedValue(ApiError.notFound('Not found'));
             const res = await request(app).get('/api/bookings/NONEXISTENT');
             expect(res.status).toBe(404);
         });
     });
 
     describe('PATCH /api/bookings/:code/extend', () => {
-        it('should extend booking successfully', async () => {
-            (bookingsService.extendBooking as any).mockResolvedValue({
+        it('should extend an authenticated customer booking with a public response', async () => {
+            vi.mocked(bookingsService.extendBooking, { partial: true }).mockResolvedValue({
                 id: '1',
                 status: 'ACTIVE',
+                customerEmail: 'customer@example.com',
                 additionalPrice: 1000
             });
 
             const res = await request(app)
                 .patch('/api/bookings/RNT-ABC123/extend')
+                .set('Authorization', `Bearer ${userToken}`)
                 .send({ newDropoffDate: new Date(Date.now() + 86400000 * 5).toISOString() });
 
             expect(res.status).toBe(200);
-            expect(res.body.success).toBe(true);
+            expect(res.body.data.booking).not.toHaveProperty('customerEmail');
+            expect(bookingsService.extendBooking).toHaveBeenCalledWith(
+                'RNT-ABC123',
+                'user-1',
+                expect.objectContaining({ newDropoffDate: expect.any(Date) }),
+            );
+        });
+
+        it('should reject unauthenticated changes', async () => {
+            await request(app).patch('/api/bookings/RNT-ABC123/extend')
+                .send({ newDropoffDate: new Date(Date.now() + 86400000 * 5).toISOString() })
+                .expect(401);
+            expect(bookingsService.extendBooking).not.toHaveBeenCalled();
         });
     });
 
-    describe('POST /api/bookings/:code/pay', () => {
-        it('should process payment', async () => {
-            (bookingsService.payBooking as any).mockResolvedValue({
-                id: '1',
-                paymentRef: 'PAY-123'
-            });
-            (bookingsService.getBookingByCode as any).mockResolvedValue({ totalPrice: 2000 });
-
-            const res = await request(app)
-                .post('/api/bookings/RNT-ABC123/pay')
-                .send({ cardNumber: '1234123412341234', expiryDate: '12/25', cvv: '123' });
-
-            expect(res.status).toBe(200);
-        });
+    it('should not expose the retired payment simulation', async () => {
+        await request(app).post('/api/bookings/RNT-ABC123/pay').expect(404);
     });
 
-    describe('GET /api/bookings/lookup/phone', () => {
-        it('should find bookings by phone', async () => {
-            (prisma.booking.findMany as any).mockResolvedValue([{ id: '1' }]);
-            const res = await request(app).get('/api/bookings/lookup/phone?phone=905554443322');
-            expect(res.status).toBe(200);
-            expect(res.body.data).toHaveLength(1);
-        });
+    it('should not expose the retired phone lookup', async () => {
+        await request(app).get('/api/bookings/lookup/phone').expect(404);
     });
 
     describe('ADMIN Endpoints', () => {
         it('should list all bookings for admin', async () => {
-            (prisma.booking.count as any).mockResolvedValue(10);
-            (prisma.booking.findMany as any).mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
+            vi.mocked(prisma.booking.count, { partial: true }).mockResolvedValue(10);
+            vi.mocked(prisma.booking.findMany, { partial: true }).mockResolvedValue([{ id: 'b1' }, { id: 'b2' }]);
 
             const res = await request(app)
                 .get('/api/admin/bookings')

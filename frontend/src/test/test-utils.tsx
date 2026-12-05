@@ -2,10 +2,10 @@ import React, { type ReactElement } from 'react';
 import { vi } from 'vitest';
 import { render, type RenderOptions } from '@testing-library/react';
 import { Provider } from 'react-redux';
-import { configureStore } from '@reduxjs/toolkit';
-import { MemoryRouter } from 'react-router-dom';
+import { configureStore, type Store } from '@reduxjs/toolkit';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import authReducer from '../features/auth/authSlice';
+import settingsReducer from '../features/settings/settingsSlice';
 
 vi.mock('../utils/storage', () => ({
     storage: {
@@ -18,9 +18,8 @@ vi.mock('../utils/storage', () => ({
 
 // Create a custom render function that includes Redux, Router and React Query
 interface ExtendedRenderOptions extends Omit<RenderOptions, 'queries'> {
-    preloadedState?: any;
-    store?: any;
-    initialEntries?: string[];
+    preloadedState?: { auth?: ReturnType<typeof authReducer> };
+    store?: Store<{ auth: ReturnType<typeof authReducer> }>;
     queryClient?: QueryClient;
 }
 
@@ -29,10 +28,9 @@ function renderWithProviders(
     {
         preloadedState = {},
         store = configureStore({
-            reducer: { auth: authReducer },
+            reducer: { auth: authReducer, settings: settingsReducer },
             preloadedState,
-        } as any),
-        initialEntries = ['/'],
+        }),
         queryClient = new QueryClient({
             defaultOptions: {
                 queries: { retry: false },
@@ -45,9 +43,7 @@ function renderWithProviders(
         return (
             <Provider store={store}>
                 <QueryClientProvider client={queryClient}>
-                    <MemoryRouter initialEntries={initialEntries}>
-                        {children}
-                    </MemoryRouter>
+                    {children}
                 </QueryClientProvider>
             </Provider>
         );

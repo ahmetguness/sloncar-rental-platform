@@ -19,6 +19,7 @@ vi.mock('../utils/storage', () => ({
 }));
 
 describe('authSlice', () => {
+    const user = { id: '1', name: 'Test User', email: 'test@test.com', role: 'USER', membershipType: 'INDIVIDUAL' } as const;
     const initialState = {
         user: null,
         token: null,
@@ -41,7 +42,6 @@ describe('authSlice', () => {
     });
 
     it('should handle setUser', () => {
-        const user = { id: 1, name: 'Test User', email: 'test@test.com' } as any;
         const nextState = authReducer(initialState, setUser(user));
         expect(nextState.user).toEqual(user);
         expect(storage.setUser).toHaveBeenCalledWith(user);
@@ -57,7 +57,7 @@ describe('authSlice', () => {
 
         it('should handle loginUser.fulfilled', () => {
             const payload = {
-                user: { id: 1, name: 'Test User' },
+                user,
                 token: 'fake-token',
             };
             const action = { type: loginUser.fulfilled.type, payload };
@@ -81,7 +81,7 @@ describe('authSlice', () => {
         it('should handle logoutUser.fulfilled', () => {
             const loggedInState = {
                 ...initialState,
-                user: { id: 1, name: 'Test User' } as any,
+                user,
                 token: 'token',
                 isAuthenticated: true,
             };

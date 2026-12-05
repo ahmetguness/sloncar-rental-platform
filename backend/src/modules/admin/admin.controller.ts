@@ -163,7 +163,7 @@ export async function updateUser(
         });
 
         if (user) {
-            const auditDetails: any = { targetUserId: id, targetName: user.name, targetEmail: user.email };
+            const auditDetails: Record<string, unknown> = { targetUserId: id, targetName: user.name, targetEmail: user.email };
             if (role) auditDetails.newRole = role;
             if (membershipType) auditDetails.newMembershipType = membershipType;
             auditService.logAction(req.user?.userId, 'UPDATE_USER', auditDetails, req);

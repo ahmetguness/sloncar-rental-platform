@@ -6,7 +6,7 @@ import DatePicker, { registerLocale } from 'react-datepicker';
 import { tr } from 'date-fns/locale/tr';
 import { translateCategory } from '../utils/translate';
 import "react-datepicker/dist/react-datepicker.css";
-import { carService, brandService, branchService } from '../services/api';
+import { carService, brandService, branchService, logApiWarning } from '../services/api';
 import type { Car } from '../services/types';
 import { CarCard } from '../components/CarCard';
 import { Input } from '../components/ui/Input';
@@ -16,6 +16,7 @@ import { CampaignCarousel } from '../components/CampaignCarousel';
 import { campaignService } from '../services/campaign.service';
 import type { Campaign } from '../services/campaign.service';
 import { optimizeCloudinaryUrl } from '../utils/cloudinaryOptimize';
+import { ManisaServicesFaqSection } from '../components/ManisaServicesFaqSection';
 
 // Register Turkish locale
 registerLocale('tr', tr);
@@ -27,7 +28,7 @@ type HomeProps = {
 export const Home = ({ initialFleet }: HomeProps) => {
     const location = usePathname();
     const [cars, setCars] = useState<Car[]>(initialFleet?.cars ?? []);
-    const [brands, setBrands] = useState<{ id: string; name: string; logoUrl: string }[]>([]);
+    const [brands, setBrands] = useState<Awaited<ReturnType<typeof brandService.getAll>>>([]);
     const [categories, setCategories] = useState<string[]>([]);
     const [branches, setBranches] = useState<{ id: string; name: string; city: string }[]>([]);
     const [loading, setLoading] = useState(!initialFleet);
@@ -212,7 +213,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
     const fetchCars = async (pageToFetch = 1, append = false) => {
         setLoading(true);
         try {
-            const cleanedFilters: any = {
+            const cleanedFilters: NonNullable<Parameters<typeof carService.getAll>[0]> = {
                 ...filters,
                 q: filters.brand,
                 limit: 6,
@@ -244,7 +245,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
             setPage(pageToFetch);
 
         } catch (error) {
-            console.error('Failed to fetch cars', error);
+            logApiWarning('Failed to fetch cars', error);
         } finally {
             setLoading(false);
         }
@@ -277,7 +278,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                 }));
             }
         } catch (error) {
-            console.error('Failed to fetch filter data', error);
+            logApiWarning('Failed to fetch filter data', error);
         }
     };
 
@@ -290,7 +291,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                 setSecondaryCampaign(saleCampaign);
             }
         } catch (error) {
-            console.error('Failed to fetch campaigns', error);
+            logApiWarning('Failed to fetch campaigns', error);
         }
     };
 
@@ -346,7 +347,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
             setPagination(res.pagination);
             setPage(1);
         } catch (error) {
-            console.error('Failed to reset filters', error);
+            logApiWarning('Failed to reset filters', error);
         } finally {
             setLoading(false);
         }
@@ -542,9 +543,9 @@ export const Home = ({ initialFleet }: HomeProps) => {
             <div className="relative z-20 mx-auto max-w-xl px-3 pt-24 sm:px-4 lg:hidden">
                 <div className="space-y-4 rounded-3xl border border-[#E5E5E5] bg-white p-4 shadow-[0_15px_50px_-15px_rgba(0,0,0,0.1)] sm:space-y-5 sm:p-6">
                     <div className="flex flex-wrap items-center justify-between gap-2 border-b border-gray-100 pb-3">
-                        <h1 className="text-base font-black text-[#111111] tracking-tight uppercase flex items-center gap-2">
+                        <h2 className="text-base font-black text-[#111111] tracking-tight uppercase flex items-center gap-2">
                             <Sparkles className="w-4 h-4 text-primary-500 animate-pulse" /> Manisa Araç Kiralama
-                        </h1>
+                        </h2>
                         {Object.values(filters).some(x => x !== '') && (
                             <button
                                 onClick={resetFilters}
@@ -764,7 +765,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                             >
                                 <div className="w-16 h-16 md:w-20 md:h-20 bg-white rounded-2xl flex items-center justify-center mb-3 p-2 shadow-inner transition-transform group-hover:scale-110">
                                     <img
-                                        src={typeof brand.logoUrl === 'string' ? brand.logoUrl : (brand.logoUrl as any).src}
+                                        src={typeof brand.logoUrl === 'string' ? brand.logoUrl : brand.logoUrl.src}
                                         alt={brand.name}
                                         className={`w-full h-full object-contain filter transition-all duration-300 ${filters.brand.toLowerCase() === brand.name.toLowerCase()
                                             ? 'grayscale-0 opacity-100'
@@ -892,6 +893,7 @@ export const Home = ({ initialFleet }: HomeProps) => {
                 )}
             </section>
 
+            <ManisaServicesFaqSection />
         </div>
     );
 };

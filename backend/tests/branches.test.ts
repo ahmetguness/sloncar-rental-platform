@@ -5,7 +5,7 @@ import prisma from '../src/lib/prisma.js';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -49,7 +49,7 @@ describe('Branches Module', () => {
                 { id: '2', name: 'Ankara Branch', isActive: true },
             ];
 
-            (prisma.branch.findMany as any).mockResolvedValue(mockBranches);
+            vi.mocked(prisma.branch.findMany, { partial: true }).mockResolvedValue(mockBranches);
 
             const res = await request(app).get('/api/branches');
 
@@ -64,7 +64,7 @@ describe('Branches Module', () => {
         });
 
         it('should handle database errors', async () => {
-            (prisma.branch.findMany as any).mockRejectedValue(new Error('DB Error'));
+            vi.mocked(prisma.branch.findMany, { partial: true }).mockRejectedValue(new Error('DB Error'));
 
             const res = await request(app).get('/api/branches');
 

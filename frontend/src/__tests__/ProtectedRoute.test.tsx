@@ -1,75 +1,43 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '../test/test-utils';
-import { Routes, Route } from 'react-router-dom';
+﻿import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '../test/test-utils';
 import { ProtectedRoute } from '../components/ProtectedRoute';
 import { useAppSelector } from '../store/hooks';
+import type { UserRole } from '../services/types';
 
-vi.mock('../store/hooks', () => ({
-    useAppSelector: vi.fn(),
-}));
+const { replace } = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ replace }) }));
+vi.mock('../store/hooks', () => ({ useAppSelector: vi.fn() }));
+
+function renderRoute(role?: UserRole, allowedRoles?: UserRole[]) {
+    replace.mockClear();
+    vi.mocked(useAppSelector).mockReturnValue({
+        isAuthenticated: role !== undefined,
+        user: role ? { id: '1', email: 'test@example.com', name: 'Test', role, membershipType: 'INDIVIDUAL' } : null,
+    });
+
+    render(<ProtectedRoute allowedRoles={allowedRoles}><div>Protected Content</div></ProtectedRoute>);
+}
 
 describe('ProtectedRoute', () => {
     it('redirects to login when not authenticated', () => {
-        vi.mocked(useAppSelector).mockReturnValue({ isAuthenticated: false, user: null });
-
-        const { getByText, queryByText } = render(
-            <Routes>
-                <Route element={<ProtectedRoute />}>
-                    <Route path="/protected" element={<div>Protected Content</div>} />
-                </Route>
-                <Route path="/admin/login" element={<div>Login Page</div>} />
-            </Routes>,
-            { initialEntries: ['/protected'] }
-        );
-
-        expect(queryByText('Protected Content')).not.toBeInTheDocument();
-        expect(getByText('Login Page')).toBeInTheDocument();
+        renderRoute();
+        expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
+        expect(replace).toHaveBeenCalledWith('/admin/login');
     });
 
-    it('renders outlet when authenticated and no roles required', () => {
-        vi.mocked(useAppSelector).mockReturnValue({ isAuthenticated: true, user: { role: 'user' } });
-
-        const { getByText } = render(
-            <Routes>
-                <Route element={<ProtectedRoute />}>
-                    <Route path="/protected" element={<div>Protected Content</div>} />
-                </Route>
-            </Routes>,
-            { initialEntries: ['/protected'] }
-        );
-
-        expect(getByText('Protected Content')).toBeInTheDocument();
+    it('renders content when authenticated and no roles are required', () => {
+        renderRoute('USER');
+        expect(screen.getByText('Protected Content')).toBeInTheDocument();
     });
 
-    it('redirects to root when role is not allowed', () => {
-        vi.mocked(useAppSelector).mockReturnValue({ isAuthenticated: true, user: { role: 'user' } });
-
-        const { getByText, queryByText } = render(
-            <Routes>
-                <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-                    <Route path="/protected" element={<div>Protected Content</div>} />
-                </Route>
-                <Route path="/" element={<div>Root Page</div>} />
-            </Routes>,
-            { initialEntries: ['/protected'] }
-        );
-
-        expect(queryByText('Protected Content')).not.toBeInTheDocument();
-        expect(getByText('Root Page')).toBeInTheDocument();
+    it('redirects to root when the role is not allowed', () => {
+        renderRoute('USER', ['ADMIN']);
+        expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
+        expect(replace).toHaveBeenCalledWith('/');
     });
 
-    it('renders outlet when role is allowed', () => {
-        vi.mocked(useAppSelector).mockReturnValue({ isAuthenticated: true, user: { role: 'admin' } });
-
-        const { getByText } = render(
-            <Routes>
-                <Route element={<ProtectedRoute allowedRoles={['admin']} />}>
-                    <Route path="/protected" element={<div>Protected Content</div>} />
-                </Route>
-            </Routes>,
-            { initialEntries: ['/protected'] }
-        );
-
-        expect(getByText('Protected Content')).toBeInTheDocument();
+    it('renders content when the role is allowed', () => {
+        renderRoute('ADMIN', ['ADMIN']);
+        expect(screen.getByText('Protected Content')).toBeInTheDocument();
     });
 });

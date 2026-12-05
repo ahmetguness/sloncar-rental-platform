@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../test/test-utils';
-import { AdminLogin } from '../pages/AdminLogin';
+import { AdminLogin } from '../_pages/AdminLogin';
 import * as authSlice from '../features/auth/authSlice';
 
 // Mock assets
@@ -8,13 +8,9 @@ vi.mock('../assets/logo/logo.jpg', () => ({ default: 'test-logo' }));
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: mockNavigate, replace: mockNavigate }),
+}));
 
 describe('AdminLogin', () => {
     it('renders login form correctly', () => {
@@ -22,7 +18,7 @@ describe('AdminLogin', () => {
         expect(screen.getByText('Yönetici Paneli')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('admin@example.com')).toBeInTheDocument();
         expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /giriş yap/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /g[iİ]r[iİ]ş yap/i })).toBeInTheDocument();
     });
 
     it('handles email normalization', () => {
@@ -35,7 +31,7 @@ describe('AdminLogin', () => {
     it('shows error message from state', () => {
         render(<AdminLogin />, {
             preloadedState: {
-                auth: { error: 'Invalid credentials', status: 'failed' }
+                auth: { user: null, token: null, isAuthenticated: false, error: 'Invalid credentials', status: 'failed' }
             }
         });
         expect(screen.getByText('Invalid credentials')).toBeInTheDocument();
@@ -44,11 +40,11 @@ describe('AdminLogin', () => {
     it('shows loading state during submission', () => {
         render(<AdminLogin />, {
             preloadedState: {
-                auth: { status: 'loading' }
+                auth: { user: null, token: null, isAuthenticated: false, error: null, status: 'loading' }
             }
         });
-        expect(screen.getByText('Giriş Yapılıyor...')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /giriş yapılıyor/i })).toBeDisabled();
+        expect(screen.getByText('GİRİŞ YAPILIYOR...')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'GİRİŞ YAPILIYOR...' })).toBeDisabled();
     });
 
     it('redirects when authenticated', async () => {
@@ -56,7 +52,9 @@ describe('AdminLogin', () => {
             preloadedState: {
                 auth: { 
                     isAuthenticated: true, 
-                    user: { role: 'ADMIN' },
+                    user: { id: '1', name: 'Admin', email: 'admin@example.com', membershipType: 'INDIVIDUAL', role: 'ADMIN' },
+                    token: 'token',
+                    error: null,
                     status: 'succeeded'
                 }
             }
@@ -64,7 +62,7 @@ describe('AdminLogin', () => {
 
         // Effect for redirect should trigger
         await waitFor(() => {
-            expect(mockNavigate).toHaveBeenCalledWith('/admin/dashboard', { replace: true });
+            expect(mockNavigate).toHaveBeenCalledWith('/admin/dashboard');
         });
     });
 
@@ -75,7 +73,7 @@ describe('AdminLogin', () => {
         fireEvent.change(screen.getByPlaceholderText('admin@example.com'), { target: { value: 'test@test.com' } });
         fireEvent.change(screen.getByPlaceholderText('••••••••'), { target: { value: 'password123' } });
         
-        fireEvent.click(screen.getByRole('button', { name: /giriş yap/i }));
+        fireEvent.click(screen.getByRole('button', { name: /g[iİ]r[iİ]ş yap/i }));
         
         expect(spy).toHaveBeenCalledWith(expect.objectContaining({
             email: 'test@test.com',

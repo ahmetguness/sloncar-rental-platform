@@ -8,7 +8,7 @@ import swaggerUi from 'swagger-ui-express';
 import { env } from './config/env.js';
 import { swaggerSpec } from './config/swagger.js';
 import { errorHandler } from './middlewares/index.js';
-import { verifyToken } from './lib/jwt.js';
+import { authenticateRequest } from './middlewares/auth.js';
 
 
 import authRoutes from './modules/auth/auth.routes.js';
@@ -28,9 +28,10 @@ import { adminInsuranceRouter } from './modules/insurance/insurance.routes.js';
 import auditRouter from './modules/audit/audit.routes.js';
 import backupRoutes from './modules/backup/backup.routes.js';
 import settingsRoutes from './modules/settings/settings.routes.js';
+import { adminVisitsRouter, visitsRouter } from './modules/visits/visits.routes.js';
 
 const app = express();
-app.set("trust proxy", true);
+app.set('trust proxy', env.TRUST_PROXY_HOPS ?? env.VISIT_PROXY_HOPS ?? 0);
 
 
 app.use(helmet());
@@ -53,22 +54,13 @@ const limiter = rateLimit({
     },
     standardHeaders: true,
     legacyHeaders: false,
-    skip: (req) => {
+    skip: async (req) => {
         try {
-            const authHeader = req.headers.authorization;
-            if (authHeader && authHeader.startsWith('Bearer ')) {
-                const token = authHeader.split(' ')[1];
-                if (token) {
-                    const payload = verifyToken(token);
-                    if (payload.role === 'ADMIN' || payload.role === 'SUPER_ADMIN') {
-                        return true;
-                    }
-                }
-            }
+            // A revoked admin session must use the regular rate limiter.
+            return Boolean(await authenticateRequest(req, 'ADMIN'));
         } catch {
-            // Ignore errors, let rate limit apply
+            return false;
         }
-        return false;
     }
 });
 
@@ -118,6 +110,7 @@ app.use('/api/franchise-applications', franchiseRoutes);
 app.use('/api/campaigns', campaignRoutes);
 app.use('/api/upload', uploadRoutes);
 app.use('/api/settings', settingsRoutes);
+app.use('/api/visits', visitsRouter);
 
 
 app.use('/api/admin/bookings', adminBookingsRouter);
@@ -126,6 +119,7 @@ app.use('/api/admin/campaigns', adminCampaignRouter);
 app.use('/api/admin/insurances', adminInsuranceRouter);
 app.use('/api/admin/audit-logs', auditRouter);
 app.use('/api/admin/backup', backupRoutes);
+app.use('/api/admin/visits', adminVisitsRouter);
 app.use('/api/admin', adminRoutes);
 
 

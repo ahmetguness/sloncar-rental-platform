@@ -1,7 +1,10 @@
 import prisma from '../../lib/prisma.js';
-import { BookingStatus } from '@prisma/client';
+import { BookingStatus, type Prisma, type FranchiseApplication, type UserRole } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { ApiError } from '../../middlewares/errorHandler.js';
+
+type DashboardBooking = Prisma.BookingGetPayload<{ include: { car: { select: { brand: true; model: true } } } }>;
+type DashboardInsurance = Prisma.InsuranceGetPayload<{ include: { user: { select: { name: true; email: true } } } }>;
 
 export interface DashboardStats {
     totalRevenue: number;
@@ -9,15 +12,15 @@ export interface DashboardStats {
     activeBookings: number;
     totalCars: number;
     totalUsers: number;
-    recentBookings: any[];
+    recentBookings: DashboardBooking[];
     pendingFranchiseApplications: number;
     newBookingsCount: number;
-    latestNewBookings: any[];
-    latestPendingFranchiseApplications: any[];
-    latestPaidBookings: any[];
+    latestNewBookings: DashboardBooking[];
+    latestPendingFranchiseApplications: FranchiseApplication[];
+    latestPaidBookings: DashboardBooking[];
     totalInsurances: number;
     newInsurancesCount: number;
-    latestExpiringInsurances: any[];
+    latestExpiringInsurances: DashboardInsurance[];
 }
 
 export async function markNotificationRead(id: string, type: 'booking' | 'franchise' | 'insurance'): Promise<void> {
@@ -326,7 +329,7 @@ export async function getUsers(params: { page?: number; limit?: number; search?:
     const { page = 1, limit = 10, search, membershipType, role } = params;
     const skip = (page - 1) * limit;
 
-    const where: any = {};
+    const where: Prisma.UserWhereInput = {};
     if (search) {
         where.OR = [
             { name: { contains: search, mode: 'insensitive' } },
@@ -344,7 +347,7 @@ export async function getUsers(params: { page?: number; limit?: number; search?:
     if (role === 'ADMIN_STAFF') {
         where.role = { in: ['ADMIN', 'STAFF'] };
     } else if (role) {
-        where.role = role;
+        where.role = role as UserRole;
     }
 
     const [users, total] = await Promise.all([
@@ -380,7 +383,9 @@ export async function getUsers(params: { page?: number; limit?: number; search?:
     };
 }
 
-export async function createUser(data: any) {
+type CreateUserData = Pick<Prisma.UserCreateInput, "name" | "email" | "phone" | "role" | "membershipType" | "tcNo" | "companyName" | "taxNumber" | "taxOffice" | "companyAddress"> & { password: string };
+
+export async function createUser(data: CreateUserData) {
     const { name, email, password, phone, role, membershipType, tcNo, companyName, taxNumber, taxOffice, companyAddress } = data;
 
     // Check if user exists
@@ -406,7 +411,7 @@ export async function createUser(data: any) {
     const passwordHash = await bcrypt.hash(password, saltRounds);
 
     // Ortak alanlar
-    const userData: any = {
+    const userData: Prisma.UserCreateInput = {
         name,
         email,
         passwordHash,
@@ -492,7 +497,10 @@ export async function updateUser(id: string, data: UpdateUserData) {
     const { version: expectedVersion, membershipType, companyName, taxNumber, taxOffice, companyAddress, tcNo, ...rest } = data;
 
     // Build update payload
-    const updateData: any = { ...rest };
+    const updateData: Prisma.UserUpdateInput = {
+        ...rest,
+        ...(rest.role !== undefined && { sessionVersion: { increment: 1 } }),
+    };
 
     // Handle membershipType change
     if (membershipType) {
@@ -581,7 +589,7 @@ export async function getMemberBookings(userId: string) {
     }
 
     // Match by userId OR by email/phone to catch bookings made before userId tracking
-    const conditions: any[] = [{ userId }];
+    const conditions: Prisma.BookingWhereInput[] = [{ userId }];
     if (user.email) {
         conditions.push({ customerEmail: user.email });
     }
@@ -617,7 +625,7 @@ export async function getMemberBookings(userId: string) {
 }
 
 export async function getRecipientsByTarget(targets: string[]): Promise<string[]> {
-    const conditions: any[] = [];
+    const conditions: Prisma.UserWhereInput[] = [];
 
     for (const target of targets) {
         if (target === 'ADMIN') conditions.push({ role: 'ADMIN' });

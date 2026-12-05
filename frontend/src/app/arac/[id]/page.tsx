@@ -45,27 +45,68 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 function SchemaComponent({ car, isForSale }: { car: Car; isForSale: boolean }) {
   const carUrl = absoluteUrl('/arac/' + car.id);
-  const price = Number(car.salePrice);
+  const salePrice = Number(car.salePrice);
+  const dailyPrice = Number(car.dailyPrice);
+  const mileage = Number(car.mileage);
   const images = car.images?.map(publicImageUrl).filter((image) => image !== undefined);
+  const sellerRef = { '@id': absoluteUrl('/#isletme') };
+
+  const offers = isForSale
+    ? Number.isFinite(salePrice) && salePrice > 0
+      ? {
+          '@type': 'Offer',
+          priceCurrency: 'TRY',
+          price: salePrice,
+          itemCondition: 'https://schema.org/UsedCondition',
+          availability: 'https://schema.org/InStock',
+          url: carUrl,
+          seller: sellerRef,
+        }
+      : undefined
+    : Number.isFinite(dailyPrice) && dailyPrice > 0
+      ? {
+          '@type': 'Offer',
+          priceCurrency: 'TRY',
+          price: dailyPrice,
+          businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
+          availability: 'https://schema.org/InStock',
+          url: carUrl,
+          seller: sellerRef,
+          areaServed: { '@type': 'City', name: 'Manisa' },
+          priceSpecification: {
+            '@type': 'UnitPriceSpecification',
+            price: dailyPrice,
+            priceCurrency: 'TRY',
+            unitCode: 'DAY',
+            unitText: 'günlük',
+          },
+        }
+      : undefined;
+
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'Car',
     name: `${car.brand} ${car.model}`,
     url: carUrl,
     image: images?.length ? images : undefined,
-    description: car.description || undefined,
+    description: car.description || (
+      isForSale
+        ? `Yaman Filo Manisa’da ekspertiz garantili satılık ${car.brand} ${car.model} (${car.year}).`
+        : `Manisa’da günlük kiralık ${car.brand} ${car.model} (${car.year}).`
+    ),
     brand: { '@type': 'Brand', name: car.brand },
     model: car.model,
     vehicleModelDate: String(car.year),
+    bodyType: translateCategory(car.category),
+    fuelType: translateFuel(car.fuel),
     seatingCapacity: car.seats,
     vehicleTransmission: car.transmission === 'AUTO' ? 'Otomatik' : 'Manuel',
-    offers: isForSale && Number.isFinite(price) && price > 0 ? {
-      '@type': 'Offer',
-      priceCurrency: 'TRY',
-      price,
-      itemCondition: 'https://schema.org/UsedCondition',
-      url: carUrl,
+    mileageFromOdometer: Number.isFinite(mileage) && mileage > 0 ? {
+      '@type': 'QuantitativeValue',
+      value: mileage,
+      unitCode: 'KMT',
     } : undefined,
+    offers,
   };
 
   const breadcrumb = {

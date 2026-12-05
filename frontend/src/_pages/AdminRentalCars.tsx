@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
+import type { Car, User } from '../services/types';
 import { useEffect, useState, useRef } from 'react';
 import Link from 'next/link';
 import { adminService, uploadService, brandService } from '../services/api';
@@ -14,11 +16,7 @@ import { Skeleton } from '../components/ui/Skeleton';
 import { storage } from '../utils/storage';
 import { optimizeCloudinaryUrl } from '../utils/cloudinaryOptimize';
 
-interface Brand {
-    id: string;
-    name: string;
-    logoUrl: string;
-}
+import type { Brand } from '../constants/brands';
 
 interface Branch {
     id: string;
@@ -28,7 +26,7 @@ interface Branch {
 
 const initialFormData = {
     brand: '',
-    brandLogo: '',
+    brandLogo: '' as Brand['logoUrl'],
     model: '',
     year: new Date().getFullYear() as number | string,
     transmission: 'AUTO' as 'MANUAL' | 'AUTO',
@@ -49,6 +47,7 @@ const initialFormData = {
     paintedParts: '',
     features: '',
     type: 'RENTAL' as 'RENTAL',
+    isFeatured: undefined as boolean | undefined,
     largeLuggage: 1 as number | string,
     smallLuggage: 1 as number | string,
     hasAirbag: true,
@@ -81,7 +80,7 @@ export const AdminRentalCars = () => {
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [deleting, setDeleting] = useState(false);
     const [activeBookingError, setActiveBookingError] = useState(false);
-    const [currentUser, setCurrentUser] = useState<any>(null);
+    const [currentUser, setCurrentUser] = useState<User | null>(null);
 
     useEffect(() => {
         const user = storage.getUser();
@@ -129,7 +128,7 @@ export const AdminRentalCars = () => {
     const loadCars = async (page: number = 1) => {
         setTableLoading(true);
         try {
-            const params: any = {
+            const params: NonNullable<Parameters<typeof adminService.getCars>[0]> = {
                 limit: ITEMS_PER_PAGE,
                 page: page,
                 type: 'RENTAL' // Enforce RENTAL type
@@ -194,6 +193,7 @@ export const AdminRentalCars = () => {
             paintedParts: car.paintedParts?.join(', ') || '',
             features: car.features?.join(', ') || '',
             type: 'RENTAL',
+            isFeatured: undefined,
             largeLuggage: car.largeLuggage ?? 1,
             smallLuggage: car.smallLuggage ?? 1,
             hasAirbag: car.hasAirbag ?? true,
@@ -217,14 +217,14 @@ export const AdminRentalCars = () => {
     };
 
     // Helper to extract error message
-    const getErrorMessage = (err: any): string => {
-        if (err.response?.data) {
-            const data = err.response.data;
+    const getErrorMessage = (err: unknown): string => {
+        const data = getApiErrorResponse(err)?.data;
+        if (data) {
 
             // Check for validation details (Zod errors)
             if (data.error?.details && Array.isArray(data.error.details)) {
                 return data.error.details
-                    .map((d: any) => `${d.path}: ${d.message}`)
+                    .map((d) => `${d.path}: ${d.message}`)
                     .join(', ');
             }
 
@@ -239,7 +239,7 @@ export const AdminRentalCars = () => {
             }
         }
 
-        return err.message || 'İşlem başarısız';
+        return (err instanceof Error ? err.message : undefined) || 'İşlem başarısız';
     };
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -262,7 +262,7 @@ export const AdminRentalCars = () => {
         try {
             const carData = {
                 brand: formData.brand,
-                brandLogo: typeof formData.brandLogo === 'object' && formData.brandLogo?.src ? formData.brandLogo.src : (formData.brandLogo || ''),
+                brandLogo: typeof formData.brandLogo === 'string' ? formData.brandLogo : formData.brandLogo.src,
                 model: formData.model,
                 year: Number(formData.year),
                 transmission: formData.transmission,
@@ -302,11 +302,11 @@ export const AdminRentalCars = () => {
 
             handleCancelForm();
             loadCars(currentPage);
-        } catch (err: any) {
+        } catch (err) {
             console.error('Car operation failed:', err);
             // Check for active booking error
-            if (err.response?.status === 409 &&
-                err.response?.data?.error?.message?.includes('Aktif rezervasyonu olan araç')) {
+            if (getApiErrorResponse(err)?.status === 409 &&
+                getApiErrorResponse(err)?.data?.error?.message?.includes('Aktif rezervasyonu olan araç')) {
                 setActiveBookingError(true);
                 return;
             }
@@ -328,11 +328,11 @@ export const AdminRentalCars = () => {
             } else {
                 loadCars(currentPage);
             }
-        } catch (err: any) {
+        } catch (err) {
             console.error('Delete failed:', err);
             // Check for active booking error
-            if (err.response?.status === 409 &&
-                err.response?.data?.error?.message?.includes('Aktif rezervasyonu olan araç')) {
+            if (getApiErrorResponse(err)?.status === 409 &&
+                getApiErrorResponse(err)?.data?.error?.message?.includes('Aktif rezervasyonu olan araç')) {
                 setDeleteId(null); // Close delete confirmation
                 setActiveBookingError(true);
                 return;
@@ -591,14 +591,14 @@ export const AdminRentalCars = () => {
                             </div>
                             <div>
                                 <label className={labelClass}>Vites *</label>
-                                <select required className={inputClass} value={formData.transmission} onChange={e => setFormData({ ...formData, transmission: e.target.value as any })}>
+                                <select required className={inputClass} value={formData.transmission} onChange={e => setFormData({ ...formData, transmission: e.target.value as Car['transmission'] })}>
                                     <option value="AUTO" className="bg-[#F9FAFB]">Otomatik</option>
                                     <option value="MANUAL" className="bg-[#F9FAFB]">Manuel</option>
                                 </select>
                             </div>
                             <div>
                                 <label className={labelClass}>Yakıt *</label>
-                                <select required className={inputClass} value={formData.fuel} onChange={e => setFormData({ ...formData, fuel: e.target.value as any })}>
+                                <select required className={inputClass} value={formData.fuel} onChange={e => setFormData({ ...formData, fuel: e.target.value as Car['fuel'] })}>
                                     <option value="PETROL" className="bg-[#F9FAFB]">Benzin</option>
                                     <option value="DIESEL" className="bg-[#F9FAFB]">Dizel</option>
                                     <option value="ELECTRIC" className="bg-[#F9FAFB]">Elektrik</option>
@@ -608,7 +608,7 @@ export const AdminRentalCars = () => {
                             </div>
                             <div>
                                 <label className={labelClass}>Kategori *</label>
-                                <select required className={inputClass} value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value as any })}>
+                                <select required className={inputClass} value={formData.category} onChange={e => setFormData({ ...formData, category: e.target.value as Car['category'] })}>
                                     <option value="ECONOMY" className="bg-[#F9FAFB]">{translateCategory('ECONOMY')}</option>
                                     <option value="COMPACT" className="bg-[#F9FAFB]">{translateCategory('COMPACT')}</option>
                                     <option value="MIDSIZE" className="bg-[#F9FAFB]">{translateCategory('MIDSIZE')}</option>
@@ -682,7 +682,7 @@ export const AdminRentalCars = () => {
                             </div>
                             <div>
                                 <label className={labelClass}>Durum</label>
-                                <select className={inputClass} value={formData.status} onChange={e => setFormData({ ...formData, status: e.target.value as any })}>
+                                <select className={inputClass} value={formData.status} onChange={e => setFormData({ ...formData, status: e.target.value as Car['status'] })}>
                                     <option value="ACTIVE" className="bg-[#F9FAFB]">Aktif</option>
                                     <option value="INACTIVE" className="bg-[#F9FAFB]">Pasif</option>
                                     <option value="MAINTENANCE" className="bg-[#F9FAFB]">Bakımda</option>

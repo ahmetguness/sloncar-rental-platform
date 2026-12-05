@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight, Loader2 } from 'lucide-react';
 import { campaignService } from '../services/campaign.service';
 import type { Campaign } from '../services/campaign.service';
 import { optimizeCloudinaryUrl } from '../utils/cloudinaryOptimize';
+import { logApiWarning } from '../services/api';
 
 export const CampaignCarousel = () => {
     const [campaigns, setCampaigns] = useState<Campaign[]>([]);
@@ -18,7 +19,7 @@ export const CampaignCarousel = () => {
                 const data = await campaignService.getPublic();
                 setCampaigns(data);
             } catch (error) {
-                console.error('Failed to load campaigns', error);
+                logApiWarning('Failed to load campaigns', error);
             } finally {
                 setLoading(false);
             }

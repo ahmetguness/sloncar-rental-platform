@@ -1,7 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { describe, it, expect, vi } from 'vitest';
-import { AdminDashboard } from '../pages/AdminDashboard';
-import { BrowserRouter } from 'react-router-dom';
+import { AdminDashboard } from '../_pages/AdminDashboard';
 import { Provider } from 'react-redux';
 import { configureStore } from '@reduxjs/toolkit';
 import dashboardReducer from '../features/dashboard/dashboardSlice';
@@ -11,6 +10,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 // Mock the services
 vi.mock('../services/api', () => ({
     adminService: {
+        getSiteVisits: vi.fn(async () => ({ uniqueIps: 7, totalVisits: 19 })),
         getFranchiseApplications: vi.fn(),
         getInsurances: vi.fn(),
         getInsuranceStats: vi.fn()
@@ -25,13 +25,12 @@ vi.mock('../components/ui/Toast', () => ({
         error: vi.fn(),
         info: vi.fn()
     }),
-    ToastProvider: ({ children }: any) => <>{children}</>
+    ToastProvider: ({ children }: { children: React.ReactNode }) => <>{children}</>
 }));
 
 // Mock the store hooks
-vi.mock('../store/hooks', () => ({
-    useAppDispatch: () => vi.fn(),
-    useAppSelector: (selector: any) => selector({
+vi.mock('../store/hooks', () => {
+    const selectorState = {
         dashboard: {
             stats: {
                 totalRevenue: 0,
@@ -54,8 +53,12 @@ vi.mock('../store/hooks', () => ({
             total: 0,
             totalPages: 0
         }
-    })
-}));
+    };
+    return {
+        useAppDispatch: () => vi.fn(),
+        useAppSelector: (selector: (state: typeof selectorState) => unknown) => selector(selectorState),
+    };
+});
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -73,18 +76,21 @@ describe('AdminDashboard Page', () => {
         },
     });
 
-    it('renders dashboard with sidebar tabs', () => {
+    it('renders dashboard tabs and visit counters', async () => {
         render(
             <Provider store={store}>
                 <QueryClientProvider client={queryClient}>
-                    <BrowserRouter>
                         <AdminDashboard />
-                    </BrowserRouter>
                 </QueryClientProvider>
             </Provider>
         );
         expect(screen.queryAllByText(/Genel/i).length).toBeGreaterThan(0);
         expect(screen.queryAllByText(/Bakis/i).length + screen.queryAllByText(/Bakış/i).length).toBeGreaterThan(0);
+        const visits = within(screen.getByRole('region', { name: 'Site ziyaretleri' }));
+        expect(visits.getByText('Farklı İnternet Bağlantıları')).toBeInTheDocument();
+        expect(visits.getByText('Toplam Ziyaret')).toBeInTheDocument();
+        expect(await visits.findByText('7')).toBeInTheDocument();
+        expect(visits.getByText('19')).toBeInTheDocument();
         // Check for some tabs or sections
         expect(screen.queryAllByText(/Rezervasyonlar/i).length + screen.queryAllByText(/Rezervasyon/i).length).toBeGreaterThan(0);
     });

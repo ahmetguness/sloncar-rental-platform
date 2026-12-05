@@ -72,6 +72,32 @@ function bulletList(items: string[]): string {
 }
 
 // ─── Send mail ─────────────────────────────────────────────────────────
+export interface BookingMailPayload {
+    bookingCode: string;
+    customerName: string;
+    customerSurname?: string | null;
+    customerPhone?: string | null;
+    customerEmail?: string | null;
+    pickupDate: Date | string;
+    dropoffDate: Date | string;
+    totalPrice: number | string | { toString(): string } | null;
+    paymentRef?: string | null;
+    paidAt?: Date | string | null;
+    car?: {
+        brand: string;
+        model: string;
+    } | null;
+}
+
+export interface InsuranceReminderItem {
+    fullName: string;
+    plate?: string | null;
+    branch: string;
+    company: string;
+    policyNo: string;
+    startDate: Date | string;
+}
+
 export async function sendMail(to: string, subject: string, html: string): Promise<boolean> {
     try {
         await transporter.sendMail({
@@ -90,7 +116,8 @@ export async function sendMail(to: string, subject: string, html: string): Promi
 }
 
 // ─── 1. Booking Confirmation → Customer (Ödeme Bekleniyor) ─────────────
-export async function sendBookingConfirmationToCustomer(booking: any): Promise<boolean> {
+export async function sendBookingConfirmationToCustomer(booking: BookingMailPayload): Promise<boolean> {
+    if (!booking.customerEmail) return false;
     const pickupDate = new Date(booking.pickupDate).toLocaleDateString('tr-TR');
     const dropoffDate = new Date(booking.dropoffDate).toLocaleDateString('tr-TR');
     const car = `${booking.car?.brand || ''} ${booking.car?.model || ''}`.trim();
@@ -139,7 +166,7 @@ export async function sendBookingConfirmationToCustomer(booking: any): Promise<b
 }
 
 // ─── 2. Booking Alert → Admin ──────────────────────────────────────────
-export async function sendBookingAlertToAdmin(adminEmail: string, booking: any): Promise<boolean> {
+export async function sendBookingAlertToAdmin(adminEmail: string, booking: BookingMailPayload): Promise<boolean> {
     const pickupDate = new Date(booking.pickupDate).toLocaleDateString('tr-TR');
     const dropoffDate = new Date(booking.dropoffDate).toLocaleDateString('tr-TR');
     const car = `${booking.car?.brand || ''} ${booking.car?.model || ''}`.trim();
@@ -154,7 +181,7 @@ export async function sendBookingAlertToAdmin(adminEmail: string, booking: any):
         ${tableWrap(
             infoRow('Kod', booking.bookingCode, true) +
             infoRow('Müşteri', `${booking.customerName} ${booking.customerSurname || ''}`.trim()) +
-            infoRow('Telefon', booking.customerPhone) +
+            infoRow('Telefon', booking.customerPhone ?? '-') +
             infoRow('E-posta', booking.customerEmail || '-') +
             infoRow('Araç', car) +
             infoRow('Tarih Aralığı', `${pickupDate} → ${dropoffDate}`) +
@@ -181,7 +208,8 @@ export async function sendBookingAlertToAdmin(adminEmail: string, booking: any):
 }
 
 // ─── 2b. Payment Confirmation → Customer ───────────────────────────────
-export async function sendPaymentConfirmationToCustomer(booking: any): Promise<boolean> {
+export async function sendPaymentConfirmationToCustomer(booking: BookingMailPayload): Promise<boolean> {
+    if (!booking.customerEmail) return false;
     const pickupDate = new Date(booking.pickupDate).toLocaleDateString('tr-TR');
     const dropoffDate = new Date(booking.dropoffDate).toLocaleDateString('tr-TR');
     const car = `${booking.car?.brand || ''} ${booking.car?.model || ''}`.trim();
@@ -237,7 +265,8 @@ export async function sendPaymentConfirmationToCustomer(booking: any): Promise<b
 }
 
 // ─── 2c. Booking Cancelled → Customer ──────────────────────────────────
-export async function sendBookingCancelledToCustomer(booking: any, reason?: string): Promise<boolean> {
+export async function sendBookingCancelledToCustomer(booking: BookingMailPayload, reason?: string): Promise<boolean> {
+    if (!booking.customerEmail) return false;
     const pickupDate = new Date(booking.pickupDate).toLocaleDateString('tr-TR');
     const dropoffDate = new Date(booking.dropoffDate).toLocaleDateString('tr-TR');
     const car = `${booking.car?.brand || ''} ${booking.car?.model || ''}`.trim();
@@ -282,7 +311,7 @@ export async function sendBookingCancelledToCustomer(booking: any, reason?: stri
 }
 
 // ─── 3. Insurance Expiry Reminder → Admin ──────────────────────────────
-export async function sendInsuranceExpiryReminder(adminEmail: string, insurances: any[]): Promise<boolean> {
+export async function sendInsuranceExpiryReminder(adminEmail: string, insurances: InsuranceReminderItem[]): Promise<boolean> {
     const rows = insurances.map((ins) => {
         const expiryDate = new Date(ins.startDate);
         expiryDate.setFullYear(expiryDate.getFullYear() + 1);

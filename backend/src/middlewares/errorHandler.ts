@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import multer from 'multer';
 import { ZodError } from 'zod';
 import { Logger } from '../lib/logger.js';
 import { ApiResponse } from '../lib/api-response.js';
@@ -53,12 +54,23 @@ export function errorHandler(
     res: Response,
     _next: NextFunction
 ): void {
+    if (err instanceof multer.MulterError) {
+        const tooLarge = err.code === 'LIMIT_FILE_SIZE';
+        ApiResponse.error(
+            res,
+            tooLarge ? 'Yüklenen dosya boyut sınırını aşıyor.' : 'Geçersiz dosya yükleme isteği.',
+            err.code,
+            tooLarge ? 413 : 400,
+        );
+        return;
+    }
+
     // Handle Zod validation errors
-    if (err instanceof ZodError || err.name === 'ZodError') {
-        const details = (err as any).errors?.map((e: any) => ({
+    if (err instanceof ZodError) {
+        const details = err.issues.map((e) => ({
             path: e.path.join('.'),
             message: e.message,
-        })) || [];
+        }));
         Logger.warn(`Validation Error: ${JSON.stringify(details)}`);
 
         ApiResponse.error(res, 'Invalid request data', 'VALIDATION_ERROR', 400, details);

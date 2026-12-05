@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
-import { carService, brandService } from '../services/api';
+import { carService, brandService, logApiWarning } from '../services/api';
 import type { Car } from '../services/types';
 import type { getPublicCarsPage } from '../services/publicCars';
 import { SaleCarCard } from '../components/SaleCarCard';
@@ -12,7 +12,7 @@ type Props = { initialFleet?: Awaited<ReturnType<typeof getPublicCarsPage>> };
 
 export const SecondHand = ({ initialFleet }: Props) => {
     const [cars, setCars] = useState<Car[]>(initialFleet?.cars ?? []);
-    const [brands, setBrands] = useState<{ id: string; name: string; logoUrl: string }[]>([]);
+    const [brands, setBrands] = useState<Awaited<ReturnType<typeof brandService.getAll>>>([]);
     const [loading, setLoading] = useState(!initialFleet);
     const [page, setPage] = useState(1);
     const [pagination, setPagination] = useState(initialFleet?.pagination ?? { total: 0, totalPages: 1 });
@@ -38,7 +38,7 @@ export const SecondHand = ({ initialFleet }: Props) => {
             setPage(pageToFetch);
 
         } catch (error) {
-            console.error('Failed to fetch cars', error);
+            logApiWarning('Failed to fetch cars', error);
         } finally {
             setLoading(false);
         }
@@ -49,7 +49,7 @@ export const SecondHand = ({ initialFleet }: Props) => {
             const data = await brandService.getAll();
             setBrands(data);
         } catch (error) {
-            console.error('Failed to fetch brands', error);
+            logApiWarning('Failed to fetch brands', error);
         }
     };
 

@@ -23,7 +23,7 @@ vi.mock('../src/lib/prisma.js', () => ({
 
 // Mock fs
 vi.mock('fs', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('fs')>();
     return {
         ...actual,
         default: {
@@ -64,7 +64,7 @@ describe('Notification Service', () => {
 
     describe('sendBookingConfirmation', () => {
         it('should log notifications and send WhatsApp messages', async () => {
-            (prisma.user.findMany as any).mockResolvedValue([
+            vi.mocked(prisma.user.findMany, { partial: true }).mockResolvedValue([
                 { phone: '905551112233', role: 'ADMIN', whatsappEnabled: true }
             ]);
 
@@ -91,12 +91,12 @@ describe('Notification Service', () => {
         });
 
         it('should fallback to text message if WhatsApp template fails for admin', async () => {
-             (prisma.user.findMany as any).mockResolvedValue([
+             vi.mocked(prisma.user.findMany, { partial: true }).mockResolvedValue([
                 { phone: '905551112233', role: 'ADMIN', whatsappEnabled: true }
             ]);
             
             // First call fails, second (fallback) succeeds
-            (whatsAppService.sendTemplateMessage as any)
+            vi.mocked(whatsAppService.sendTemplateMessage, { partial: true })
                 .mockResolvedValueOnce(true) // Customer success
                 .mockResolvedValueOnce(false); // Admin template failure
 

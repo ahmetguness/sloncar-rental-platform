@@ -6,7 +6,7 @@ import { ApiError } from '../../middlewares/errorHandler.js';
 import { Logger } from '../../lib/logger.js';
 
 // A helper dictionary to map Turkish headers to our DTO/prisma model
-const COLUMN_MAP: Record<string, keyof Prisma.InsuranceCreateInput> = {
+const COLUMN_MAP = {
     'AY': 'month',
     'BAŞLANGIÇ TARİHİ': 'startDate',
     'TC': 'tcNo',
@@ -20,7 +20,7 @@ const COLUMN_MAP: Record<string, keyof Prisma.InsuranceCreateInput> = {
     'ŞİRKET': 'company',
     'POLİÇE NO': 'policyNo',
     'AÇIKLAMA': 'description',
-} as any;
+} satisfies Record<string, keyof Prisma.InsuranceCreateInput>;
 
 const TURKISH_MONTHS = ['OCAK', 'ŞUBAT', 'MART', 'NİSAN', 'MAYIS', 'HAZİRAN', 'TEMMUZ', 'AĞUSTOS', 'EYLÜL', 'EKİM', 'KASIM', 'ARALIK'];
 
@@ -221,8 +221,9 @@ export const insuranceService = {
                     },
                 },
             });
-        } catch (error: any) {
-            if (error.code === 'P2002' && error.meta?.target?.includes('policyNo')) {
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' &&
+                (Array.isArray(error.meta?.target) || typeof error.meta?.target === 'string') && error.meta.target.includes('policyNo')) {
                 throw ApiError.conflict('Bu poliçe numarasıyla zaten bir kayıt mevcut. Lütfen farklı bir poliçe numarası girin.');
             }
             throw error;
@@ -245,8 +246,9 @@ export const insuranceService = {
                     },
                 },
             });
-        } catch (error: any) {
-            if (error.code === 'P2002' && error.meta?.target?.includes('policyNo')) {
+        } catch (error) {
+            if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002' &&
+                (Array.isArray(error.meta?.target) || typeof error.meta?.target === 'string') && error.meta.target.includes('policyNo')) {
                 throw ApiError.conflict('Bu poliçe numarasıyla zaten bir kayıt mevcut. Lütfen farklı bir poliçe numarası girin.');
             }
             throw error;
@@ -259,7 +261,7 @@ export const insuranceService = {
         });
     },
 
-    importInsurances: async (buffer: Buffer | any) => {
+    importInsurances: async (buffer: Parameters<ExcelJS.Workbook["xlsx"]["load"]>[0]) => {
         Logger.info('[IMPORT] Starting import process...');
         const workbook = new ExcelJS.Workbook();
         await workbook.xlsx.load(buffer);
@@ -292,8 +294,8 @@ export const insuranceService = {
             throw new Error(`Gerekli sütunlar eksik: ${missingHeaders.join(', ')}`);
         }
 
-        const validRows: any[] = [];
-        const failedRows: any[] = [];
+        const validRows: (Prisma.InsuranceCreateManyInput & { startDate: Date })[] = [];
+        const failedRows: { rowNumber: number; error: string; rowData: { policyNo: unknown; fullName: unknown } }[] = [];
         let currentMonth = '';
 
         const parseBranch = (val: string): InsuranceBranch => {
@@ -311,32 +313,32 @@ export const insuranceService = {
             return InsuranceBranch.DIGER;
         };
 
-        const getCellValue = (cell: ExcelJS.Cell): any => {
+        const getCellValue = (cell: ExcelJS.Cell): unknown => {
             if (!cell || cell.value === null || cell.value === undefined) return null;
             if (typeof cell.value === 'object') {
-                const cellVal = cell.value as any;
+                const cellVal = cell.value;
                 if ('result' in cellVal) return cellVal.result;
                 if ('richText' in cellVal && Array.isArray(cellVal.richText)) {
-                    return cellVal.richText.map((rt: any) => rt.text).join('');
+                    return cellVal.richText.map((rt) => rt.text).join('');
                 }
                 if ('text' in cellVal) return cellVal.text;
-                if ('hyperlink' in cellVal) return cellVal.text || cellVal.hyperlink;
+                if ('hyperlink' in cellVal) return cellVal.hyperlink;
             }
             return cell.value;
         };
 
-        const sanitizeString = (val: any): string => {
+        const sanitizeString = (val: unknown): string => {
             if (val === null || val === undefined) return '';
             let str = val.toString().trim();
             // Remove scientific notation artifacts or ".0" from integer-like numbers
             if (/^\d+\.0+$/.test(str)) {
-                str = str.split('.')[0];
+                str = str.split('.')[0] ?? str;
             }
             return str;
         };
 
 
-        const parseNumber = (val: any): number => {
+        const parseNumber = (val: unknown): number => {
             if (val === null || val === undefined) return 0;
             if (typeof val === 'number') return Math.round(val * 100) / 100;
             let str = val.toString().trim();
@@ -357,7 +359,7 @@ export const insuranceService = {
             return isNaN(parsed) ? 0 : Math.round(parsed * 100) / 100;
         };
 
-        const parseDate = (val: any): Date | null => {
+        const parseDate = (val: unknown): Date | null => {
             if (!val) return null;
             let date: Date | null = null;
 
@@ -371,16 +373,16 @@ export const insuranceService = {
 
                 const dotParts = str.split('.');
                 if (dotParts.length === 3) {
-                    const day = parseInt(dotParts[0], 10);
-                    const month = parseInt(dotParts[1], 10) - 1;
-                    const year = parseInt(dotParts[2], 10);
+                    const day = parseInt(dotParts[0] ?? '', 10);
+                    const month = parseInt(dotParts[1] ?? '', 10) - 1;
+                    const year = parseInt(dotParts[2] ?? '', 10);
                     date = new Date(year, month, day);
                 } else {
                     const slashParts = str.split('/');
                     if (slashParts.length === 3) {
-                        const day = parseInt(slashParts[0], 10);
-                        const month = parseInt(slashParts[1], 10) - 1;
-                        const year = parseInt(slashParts[2], 10);
+                        const day = parseInt(slashParts[0] ?? '', 10);
+                        const month = parseInt(slashParts[1] ?? '', 10) - 1;
+                        const year = parseInt(slashParts[2] ?? '', 10);
                         date = new Date(year, month, day);
                     } else {
                         const parsed = new Date(str);
@@ -431,7 +433,7 @@ export const insuranceService = {
                 }
             }
 
-            let rowData: any = {};
+            const rowData: Partial<Record<typeof COLUMN_MAP[keyof typeof COLUMN_MAP], unknown>> = {};
             try {
                 row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     const headerName = headers[colNumber];
@@ -496,7 +498,7 @@ export const insuranceService = {
 
                 // If STILL missing policy number, generate a temporary one (STRONGER Uniqueness: TC + Name + Amount + Date)
                 if (!rowData.policyNo) {
-                    const namePart = rowData.fullName.replace(/\u0020/g, '').slice(0, 10).toUpperCase();
+                    const namePart = String(rowData.fullName).replace(/\u0020/g, '').slice(0, 10).toUpperCase();
                     const amountPart = Math.abs(parseNumber(rowData.amount)).toString().replace('.', '_');
                     const datePart = startDate.getTime();
                     rowData.policyNo = `AUTO-${rowData.tcNo}-${namePart}-${amountPart}-${datePart}`;
@@ -510,24 +512,24 @@ export const insuranceService = {
                 validRows.push({
                     month: rowData.month?.toString() || '',
                     startDate: startDate,
-                    tcNo: rowData.tcNo,
-                    fullName: rowData.fullName,
+                    tcNo: String(rowData.tcNo),
+                    fullName: String(rowData.fullName),
                     profession: rowData.profession?.toString() || null,
                     phone: rowData.phone?.toString() || null,
                     plate: rowData.plate?.toString() || null,
                     serialOrOrderNo: rowData.serialOrOrderNo?.toString() || null,
                     amount: parseNumber(rowData.amount),
                     branch: parseBranch(rowData.branch?.toString() || rowText), // Try to find branch in full row text if empty
-                    company: rowData.company,
-                    policyNo: rowData.policyNo,
+                    company: String(rowData.company),
+                    policyNo: String(rowData.policyNo),
                     description: rowData.description?.toString() || null,
                     adminRead: true,
                 });
 
-            } catch (err: any) {
+            } catch (err) {
                 failedRows.push({
                     rowNumber,
-                    error: err.message,
+                    error: (err instanceof Error ? err.message : String(err)),
                     rowData: {
                         policyNo: rowData.policyNo || 'Bilinmiyor',
                         fullName: rowData.fullName || 'Bilinmiyor'
@@ -635,7 +637,7 @@ export const insuranceService = {
             { header: 'AÇIKLAMA', key: 'description', width: 30 },
         ];
 
-        insurances.forEach((ins: any) => {
+        insurances.forEach((ins) => {
             worksheet.addRow({
                 month: ins.month,
                 startDate: new Date(ins.startDate).toLocaleDateString('tr-TR'),
@@ -675,7 +677,7 @@ export const insuranceService = {
             }
         });
 
-        const tcs = groups.map((g: any) => g.tcNo);
+        const tcs = groups.map((g) => g.tcNo);
         if (tcs.length === 0) return [];
 
         return await prisma.insurance.findMany({

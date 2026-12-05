@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { authService } from '../services/api';
@@ -28,8 +29,8 @@ export const ForgotPassword = () => {
         try {
             const result = await authService.forgotPassword(email);
             setSuccessMessage(result.message);
-        } catch (err: any) {
-            setErrorMessage(err.response?.data?.message || 'Şifre sıfırlama talebi gönderilirken bir hata oluştu.');
+        } catch (err) {
+            setErrorMessage(getApiErrorResponse(err)?.data?.message || 'Şifre sıfırlama talebi gönderilirken bir hata oluştu.');
         } finally {
             setIsLoading(false);
         }

@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
+import type { User } from '../services/types';
 import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -11,7 +13,7 @@ import { storage } from '../utils/storage';
 import { formatPhoneNumber, cleanPhoneNumber, normalizeEmail } from '../utils/formatters';
 import { Loader2, ArrowLeft, Plus, Search, Pencil, Trash2, Users, ChevronLeft, ChevronRight } from 'lucide-react';
 
-const EditUserModal = ({ user, onClose, onSuccess }: { user: any; onClose: () => void; onSuccess: () => void }) => {
+const EditUserModal = ({ user, onClose, onSuccess }: { user: User; onClose: () => void; onSuccess: () => void }) => {
     const { addToast } = useToast();
     const [loading, setLoading] = useState(false);
     const [role, setRole] = useState(user.role);
@@ -20,14 +22,14 @@ const EditUserModal = ({ user, onClose, onSuccess }: { user: any; onClose: () =>
         e.preventDefault();
         setLoading(true);
         try {
-            const updateData: any = { role };
+            const updateData: Parameters<typeof adminService.updateUser>[1] = { role };
 
             await adminService.updateUser(user.id, updateData);
             addToast('Kullanıcı güncellendi', 'success');
             onSuccess();
             onClose();
-        } catch (error: any) {
-            addToast(error.response?.data?.message || error.response?.data?.error?.message || 'Güncelleme hatası', 'error');
+        } catch (error) {
+            addToast(getApiErrorResponse(error)?.data?.message || getApiErrorResponse(error)?.data?.error?.message || 'Güncelleme hatası', 'error');
         } finally {
             setLoading(false);
         }
@@ -46,7 +48,7 @@ const EditUserModal = ({ user, onClose, onSuccess }: { user: any; onClose: () =>
                     <select
                         className="w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-2.5 text-[#111111] focus:outline-none focus:ring-2 focus:ring-primary-500"
                         value={role}
-                        onChange={e => setRole(e.target.value)}
+                        onChange={e => setRole(e.target.value as User['role'])}
                     >
                         <option value="STAFF">Personel (Kısıtlı)</option>
                         <option value="ADMIN">Yönetici</option>
@@ -72,7 +74,7 @@ const CreateUserModal = ({ onClose, onSuccess }: { onClose: () => void; onSucces
         email: '',
         phone: '',
         password: '',
-        role: 'STAFF'
+        role: 'STAFF' as User['role']
     });
 
     const handleSubmit = async (e: React.FormEvent) => {
@@ -83,8 +85,8 @@ const CreateUserModal = ({ onClose, onSuccess }: { onClose: () => void; onSucces
             addToast('Kullanıcı başarıyla oluşturuldu', 'success');
             onSuccess();
             onClose();
-        } catch (error: any) {
-            addToast(error.response?.data?.error?.message || error.message || 'Kullanıcı oluşturulurken bir hata oluştu', 'error');
+        } catch (error) {
+            addToast(getApiErrorResponse(error)?.data?.error?.message || (error instanceof Error ? error.message : undefined) || 'Kullanıcı oluşturulurken bir hata oluştu', 'error');
         } finally {
             setLoading(false);
         }
@@ -139,7 +141,7 @@ const CreateUserModal = ({ onClose, onSuccess }: { onClose: () => void; onSucces
                     <select
                         className="w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg p-2.5 text-[#111111] focus:outline-none focus:ring-2 focus:ring-primary-500"
                         value={formData.role}
-                        onChange={e => setFormData({ ...formData, role: e.target.value })}
+                        onChange={e => setFormData({ ...formData, role: e.target.value as User['role'] })}
                     >
                         <option value="STAFF">Personel (Kısıtlı)</option>
                         <option value="ADMIN">Yönetici</option>
@@ -163,7 +165,7 @@ export const AdminUsers = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [searchTerm, setSearchTerm] = useState('');
     const [showCreateUserModal, setShowCreateUserModal] = useState(false);
-    const [selectedUserToEdit, setSelectedUserToEdit] = useState<any | null>(null);
+    const [selectedUserToEdit, setSelectedUserToEdit] = useState<User | null>(null);
 
     const currentUser = useMemo(() => storage.getUser(), []);
 
@@ -191,8 +193,8 @@ export const AdminUsers = () => {
             addToast('Kullanıcı başarıyla silindi', 'success');
             queryClient.invalidateQueries({ queryKey: ['admin-users'] });
         },
-        onError: (error: any) => {
-            addToast(error.response?.data?.error?.message || 'Silme işlemi başarısız', 'error');
+        onError: (error: unknown) => {
+            addToast(getApiErrorResponse(error)?.data?.error?.message || 'Silme işlemi başarısız', 'error');
         }
     });
 
@@ -274,7 +276,7 @@ export const AdminUsers = () => {
                                         </td>
                                     </tr>
                                 ) : (
-                                    userData.data.map((user: any) => (
+                                    userData.data.map((user) => (
                                         <>
                                             <tr
                                                 key={user.id}

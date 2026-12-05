@@ -34,12 +34,13 @@ async function run() {
         const payload = {
             userId: admin.id,
             email: admin.email,
-            role: admin.role
+            role: admin.role,
+            sessionVersion: admin.sessionVersion
         };
 
         const normalToken = signToken(payload); // Default should be 7d
-        const normalDecoded: any = verifyToken(normalToken);
-        const normalExp = new Date(normalDecoded.exp * 1000);
+        const normalDecoded = verifyToken(normalToken);
+        const normalExp = new Date((normalDecoded.exp ?? 0) * 1000);
         const now = new Date();
         const normalDurationDays = (normalExp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
 
@@ -49,8 +50,8 @@ async function run() {
         // 3. Generate token WITH rememberMe
         console.log('\n--- Testing Remember Me Login (rememberMe: true) ---');
         const rememberToken = signToken(payload, { expiresIn: '30d' });
-        const rememberDecoded: any = verifyToken(rememberToken);
-        const rememberExp = new Date(rememberDecoded.exp * 1000);
+        const rememberDecoded = verifyToken(rememberToken);
+        const rememberExp = new Date((rememberDecoded.exp ?? 0) * 1000);
         const rememberDurationDays = (rememberExp.getTime() - now.getTime()) / (1000 * 60 * 60 * 24);
 
         console.log(`Remember Me Token Exp: ${rememberExp.toISOString()}`);

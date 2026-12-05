@@ -1,3 +1,4 @@
+import { getApiErrorResponse } from '../../utils/apiError';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { settingsService } from '../../services/api';
@@ -19,8 +20,8 @@ export const fetchSettings = createAsyncThunk(
     async (_, { rejectWithValue }) => {
         try {
             return await settingsService.getAll();
-        } catch (err: any) {
-            return rejectWithValue(err.response?.data?.message || 'Ayarlar yüklenemedi');
+        } catch (err) {
+            return rejectWithValue(getApiErrorResponse(err)?.data?.message || 'Ayarlar yüklenemedi');
         }
     }
 );

@@ -1,4 +1,5 @@
 "use client";
+import type { Brand } from '../../constants/brands';
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, Plus, Upload, X, Check, Loader2 } from 'lucide-react';
 import { Button } from './Button';
@@ -6,17 +7,11 @@ import { uploadService } from '../../services/api';
 
 import { BrandLogo } from './BrandLogo';
 
-interface Brand {
-    id: string;
-    name: string;
-    logoUrl: any;
-}
-
 interface BrandAutocompleteProps {
     brands: Brand[];
     value: string; // brand name
-    logoUrl?: any;
-    onChange: (brandName: string, logoUrl?: any) => void;
+    logoUrl?: Brand['logoUrl'];
+    onChange: (brandName: string, logoUrl?: Brand['logoUrl']) => void;
     label?: string;
     required?: boolean;
 }

@@ -60,15 +60,15 @@ async function debugWhatsApp() {
         try {
             const meRes = await axios.get(meUrl);
             log(`✅ Token seems valid. User: ${meRes.data.name} (ID: ${meRes.data.id})`);
-        } catch (err: any) {
-            const errMsg = err?.response?.data?.error?.message || err.message;
+        } catch (err) {
+            const errMsg = (axios.isAxiosError<{ error?: { message?: string } }, unknown>(err) && err.response?.data?.error?.message) || (err instanceof Error ? err.message : String(err));
             log(`❌ Token Check /me FAILED: ${errMsg}`);
             if (errMsg.includes('API access blocked')) {
                 log('   -> API Access Blocked. This usually means the token is invalid, expired, or the app/user is restricted.');
             }
         }
-    } catch (e: any) {
-        log(`Failed to run token check: ${e.message}`);
+    } catch (e) {
+        log(`Failed to run token check: ${(e instanceof Error ? e.message : String(e))}`);
     }
 
     // 2. Fetch Admins
@@ -111,8 +111,8 @@ async function debugWhatsApp() {
                 } else {
                     log('❌ Template Message FAILED. (Check [ERROR] logs above)');
                 }
-            } catch (err: any) {
-                log(`❌ Error calling sendTemplateMessage: ${err.message}`);
+            } catch (err) {
+                log(`❌ Error calling sendTemplateMessage: ${(err instanceof Error ? err.message : String(err))}`);
             }
 
             log('\n--- Attempting FREE-FORM TEXT ---');
@@ -127,12 +127,12 @@ async function debugWhatsApp() {
                 } else {
                     log('❌ Text Message FAILED. (Expected if outside 24h window)');
                 }
-            } catch (err: any) {
-                log(`❌ Error calling sendTextMessage: ${err.message}`);
+            } catch (err) {
+                log(`❌ Error calling sendTextMessage: ${(err instanceof Error ? err.message : String(err))}`);
             }
         }
-    } catch (e: any) {
-        log(`❌ Database Error or other crash: ${e.message}`);
+    } catch (e) {
+        log(`❌ Database Error or other crash: ${(e instanceof Error ? e.message : String(e))}`);
     } finally {
         await prisma.$disconnect();
         log('\n--- END DEBUG ---');

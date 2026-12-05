@@ -1,7 +1,9 @@
 import { HTML_LIMITED_BOT_UA_RE } from 'next/dist/shared/lib/router/utils/html-bots.js';
+import { PHASE_DEVELOPMENT_SERVER } from 'next/constants.js';
 
-/** @type {import('next').NextConfig} */
-const nextConfig = {
+/** @type {(phase: string) => import('next').NextConfig} */
+const nextConfig = (phase) => ({
+  distDir: phase === PHASE_DEVELOPMENT_SERVER ? '.next-dev' : '.next',
   transpilePackages: ['@reduxjs/toolkit'],
   reactStrictMode: true,
   poweredByHeader: false,
@@ -55,6 +57,6 @@ const nextConfig = {
       },
     ];
   },
-};
+});
 
 export default nextConfig;

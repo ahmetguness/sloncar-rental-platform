@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Provider } from 'react-redux';
 import { store } from '../store';
 import { ToastProvider } from './ui/Toast';
+import { SiteVisitTracker } from './SiteVisitTracker';
 import { useState, useEffect } from 'react';
 import { fetchSettings } from '../features/settings/settingsSlice';
 
@@ -31,6 +32,7 @@ export default function Providers({ children }: { children: React.ReactNode }) {
     <Provider store={store}>
       <QueryClientProvider client={queryClient}>
         <ToastProvider>
+          <SiteVisitTracker />
           <SettingsLoader>
             {children}
           </SettingsLoader>

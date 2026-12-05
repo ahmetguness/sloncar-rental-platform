@@ -2,12 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
 import { InsuranceBranch } from '@prisma/client';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -60,17 +60,26 @@ vi.mock('../src/lib/prisma.js', () => {
 });
 
 describe('Insurance Module', () => {
-    const adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
-    const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+    const adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+    const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
 
     beforeEach(() => {
         vi.clearAllMocks();
     });
 
+    it('rejects an import file above the configured limit', async () => {
+        await request(app).post('/api/admin/insurances/import')
+            .set('Authorization', `Bearer ${adminToken}`)
+            .attach('file', Buffer.alloc(5 * 1024 * 1024 + 1), 'policies.xlsx')
+            .expect(413);
+
+        expect(prisma.insurance.create).not.toHaveBeenCalled();
+    });
+
     describe('GET /api/admin/insurances', () => {
         it('should list insurances for admin', async () => {
-            (prisma.insurance.groupBy as any).mockResolvedValue([{ tcNo: '12345678901', _min: { startDate: new Date() } }]);
-            (prisma.insurance.findMany as any).mockResolvedValue([{
+            vi.mocked(prisma.insurance.groupBy, { partial: true }).mockResolvedValue([{ tcNo: '12345678901', _min: { startDate: new Date() } }]);
+            vi.mocked(prisma.insurance.findMany, { partial: true }).mockResolvedValue([{
                 id: '1',
                 tcNo: '12345678901',
                 fullName: 'John Doe',
@@ -110,7 +119,7 @@ describe('Insurance Module', () => {
                 branch: 'TRAFIK'
             };
 
-            (prisma.insurance.create as any).mockResolvedValue({ id: 'ins-1', ...data });
+            vi.mocked(prisma.insurance.create, { partial: true }).mockResolvedValue({ id: 'ins-1', ...data });
 
             const res = await request(app)
                 .post('/api/admin/insurances')
@@ -148,8 +157,8 @@ describe('Insurance Module', () => {
                 company: 'Allianz'
             };
 
-            (prisma.insurance.findUnique as any).mockResolvedValue(source);
-            (prisma.insurance.create as any).mockResolvedValue({
+            vi.mocked(prisma.insurance.findUnique, { partial: true }).mockResolvedValue(source);
+            vi.mocked(prisma.insurance.create, { partial: true }).mockResolvedValue({
                 ...source,
                 id: 'ins-new',
                 policyNo: 'POL-OLD-YENI'
@@ -167,7 +176,7 @@ describe('Insurance Module', () => {
 
     describe('GET /api/admin/insurances/stats', () => {
         it('should retrieve insurance stats', async () => {
-            (prisma.insurance.groupBy as any).mockResolvedValue([
+            vi.mocked(prisma.insurance.groupBy, { partial: true }).mockResolvedValue([
                 { branch: 'TRAFIK', _count: { id: 5 }, _sum: { amount: 5000 } }
             ]);
 

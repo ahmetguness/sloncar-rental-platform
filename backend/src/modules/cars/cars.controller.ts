@@ -121,8 +121,8 @@ export async function getUsedBrands(
 ): Promise<void> {
     try {
         const { type } = req.query;
-        // Cast type to CarType if provided, validation could be added but for now simplistic casting
-        const brands = await carsService.getUsedBrands(type as any);
+        const carType = type === 'RENTAL' || type === 'SALE' ? type : undefined;
+        const brands = await carsService.getUsedBrands(carType);
         res.json({
             success: true,
             data: brands,
@@ -139,7 +139,8 @@ export async function getUsedCategories(
 ): Promise<void> {
     try {
         const { type } = req.query;
-        const categories = await carsService.getUsedCategories(type as any);
+        const carType = type === 'RENTAL' || type === 'SALE' ? type : undefined;
+        const categories = await carsService.getUsedCategories(carType);
         res.json({
             success: true,
             data: categories,

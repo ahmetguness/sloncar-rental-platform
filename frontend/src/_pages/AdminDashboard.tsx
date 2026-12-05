@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
+import type { FranchiseApplication, InsuranceGroup, User as AccountUser } from '../services/types';
 import React, { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -47,7 +49,7 @@ export const AdminDashboard = () => {
     const [statusFilter, setStatusFilter] = useState<string>('');
     const [showFilters, setShowFilters] = useState(false);
     const [selectedBooking, setSelectedBooking] = useState<Booking | null>(null);
-    const [selectedFranchise, setSelectedFranchise] = useState<any | null>(null);
+    const [selectedFranchise, setSelectedFranchise] = useState<FranchiseApplication | null>(null);
     const [cancelingId, setCancelingId] = useState<string | null>(null);
     const [bookingAction, setBookingAction] = useState<'cancel' | 'start' | 'complete' | null>(null);
     const [showNotifications, setShowNotifications] = useState(false);
@@ -87,13 +89,13 @@ export const AdminDashboard = () => {
     const [membersPage, setMembersPage] = useState(1);
     const [membersSearchTerm, setMembersSearchTerm] = useState('');
     const [membershipTypeFilter, setMembershipTypeFilter] = useState<string>('');
-    const [selectedMemberForBookings, setSelectedMemberForBookings] = useState<any | null>(null);
-    const [memberToDelete, setMemberToDelete] = useState<any | null>(null);
+    const [selectedMemberForBookings, setSelectedMemberForBookings] = useState<AccountUser | null>(null);
+    const [memberToDelete, setMemberToDelete] = useState<AccountUser | null>(null);
     const [isDeletingMember, setIsDeletingMember] = useState(false);
 
 
     // User Management States
-    const [currentUser, setCurrentUser] = useState<any | null>(null);
+    const [currentUser, setCurrentUser] = useState<AccountUser | null>(null);
     const [isSettingsOpen, setIsSettingsOpen] = useState(false);
     const [isProfileOpen, setIsProfileOpen] = useState(false);
     const [isSiteSettingsOpen, setIsSiteSettingsOpen] = useState(false);
@@ -114,7 +116,7 @@ export const AdminDashboard = () => {
     }, [isSystemMenuOpen]);
 
 
-    const handleUpdateUser = (updatedUser: any) => {
+    const handleUpdateUser = (updatedUser: AccountUser) => {
         setCurrentUser(updatedUser);
         storage.setUser(updatedUser);
     };
@@ -228,6 +230,12 @@ export const AdminDashboard = () => {
         staleTime: 60000,
     });
 
+    const { data: siteVisits, isError: siteVisitsError } = useQuery({
+        queryKey: ['admin-site-visits'],
+        queryFn: () => adminService.getSiteVisits(),
+        refetchInterval: 60_000,
+    });
+
     const { data: membersData, isLoading: membersQueryLoading } = useQuery({
         queryKey: ['admin-members', membersPage, membersSearchTerm, membershipTypeFilter],
         queryFn: () => adminService.getUsers({
@@ -249,8 +257,8 @@ export const AdminDashboard = () => {
             setMemberToDelete(null);
             setIsDeletingMember(false);
         },
-        onError: (error: any) => {
-            toast(error.response?.data?.error?.message || error.response?.data?.message || 'Silme işlemi başarısız', 'error');
+        onError: (error: unknown) => {
+            toast(getApiErrorResponse(error)?.data?.error?.message || getApiErrorResponse(error)?.data?.message || 'Silme işlemi başarısız', 'error');
             setIsDeletingMember(false);
         }
     });
@@ -268,7 +276,7 @@ export const AdminDashboard = () => {
         staleTime: 30000,
     });
 
-    const getInsuranceStatus = useCallback((insurance: any) => {
+    const getInsuranceStatus = useCallback((insurance: UserInsurance) => {
         const today = new Date();
         today.setHours(0, 0, 0, 0);
         const endDate = new Date(insurance.startDate);
@@ -286,9 +294,9 @@ export const AdminDashboard = () => {
     const sortedInsurances = useMemo(() => {
         if (!insuranceData?.data) return [];
 
-        return [...insuranceData.data].sort((a: any, b: any) => {
-            const getGroupPriority = (group: any) => {
-                const priorities = group.insurances.map((i: any) => getInsuranceStatus(i).priority);
+        return [...insuranceData.data].sort((a, b) => {
+            const getGroupPriority = (group: InsuranceGroup) => {
+                const priorities = group.insurances.map((i) => getInsuranceStatus(i).priority);
                 return Math.min(...priorities);
             };
 
@@ -322,8 +330,8 @@ export const AdminDashboard = () => {
             }));
             dispatch(fetchDashboardStats());
         },
-        onError: (err: any) => {
-            toast(err.response?.data?.message || 'Islem basarisiz', 'error');
+        onError: (err: unknown) => {
+            toast(getApiErrorResponse(err)?.data?.message || 'Islem basarisiz', 'error');
         }
     });
 
@@ -354,7 +362,7 @@ export const AdminDashboard = () => {
         if (!cancelingId || !bookingAction) return;
         try {
             await actionMutation.mutateAsync({ action: bookingAction, id: cancelingId });
-        } catch (err: any) {
+        } catch (err) {
             // Error handled in mutation
         } finally {
             setCancelingId(null);
@@ -380,9 +388,9 @@ export const AdminDashboard = () => {
             await adminService.renewInsurance(renewingId, formattedDate);
             refetchInsurances();
             toast('Poliçe başarıyla yenilendi!', 'success');
-        } catch (error: any) {
+        } catch (error) {
             console.error('Poliçe yenileme hatası:', error);
-            toast(error.response?.data?.message || 'Yenileme işlemi sırasında bir hata oluştu.', 'error');
+            toast(getApiErrorResponse(error)?.data?.message || 'Yenileme işlemi sırasında bir hata oluştu.', 'error');
         } finally {
             closeRenewModal();
         }
@@ -717,7 +725,7 @@ export const AdminDashboard = () => {
                                             {(() => {
                                                 const newBookings = (stats?.latestNewBookings || []).map(b => ({
                                                     id: b.id,
-                                                    type: 'booking',
+                                                    type: 'booking' as const,
                                                     title: 'Yeni Rezervasyon (Bekliyor)',
                                                     desc: `${b.car?.brand || ''} ${b.car?.model || ''} - ${b.customerName || ''} ${b.customerSurname || ''}`,
                                                     code: b.bookingCode || b.id,
@@ -730,11 +738,11 @@ export const AdminDashboard = () => {
                                                 const paidBookings = (stats?.latestPaidBookings || []).map(b => ({
                                                     id: b.id + '_paid',
                                                     originalId: b.id,
-                                                    type: 'booking',
+                                                    type: 'booking' as const,
                                                     title: 'Ödeme Alindi',
                                                     desc: `${b.car?.brand} ${b.car?.model} - ${b.customerName} ${b.customerSurname}`,
                                                     code: b.bookingCode || b.id,
-                                                    date: b.paidAt,
+                                                    date: b.paidAt ?? b.createdAt,
                                                     icon: <Check size={16} />,
                                                     color: 'green',
                                                     read: b.adminRead
@@ -742,10 +750,10 @@ export const AdminDashboard = () => {
 
                                                 const pendingFranchise = (stats?.latestPendingFranchiseApplications || []).map(f => ({
                                                     id: f.id,
-                                                    type: 'franchise',
+                                                    type: 'franchise' as const,
                                                     title: 'Bayilik Basvurusu',
                                                     desc: f.companyName || f.contactName,
-                                                    date: f.submittedAt,
+                                                    date: f.submittedAt ?? f.createdAt,
                                                     icon: <Building2 size={16} />,
                                                     color: 'yellow',
                                                     read: f.adminRead
@@ -766,7 +774,7 @@ export const AdminDashboard = () => {
                                                     return {
                                                         id: i.id + '_insurance',
                                                         originalId: i.id,
-                                                        type: 'insurance',
+                                                        type: 'insurance' as const,
                                                         title: `Sigorta Süresi Uyarısı (${statusText})`,
                                                         desc: `${i.fullName || i.user?.name || ''} - Poliçe: ${i.policyNo || ''}`,
                                                         date: endDate.toISOString(),
@@ -801,7 +809,7 @@ export const AdminDashboard = () => {
                                                             setShowNotifications(false);
 
                                                             if (item.type === 'booking') {
-                                                                const bookingId = (item as any).originalId || item.id;
+                                                                const bookingId = ('originalId' in item && typeof item.originalId === 'string' ? item.originalId : undefined) || item.id;
                                                                 setActiveTab('bookings');
                                                                 setSearchTerm('');
                                                                 setStatusFilter('');
@@ -830,8 +838,8 @@ export const AdminDashboard = () => {
                                                                 setInsuranceSearchTerm('');
                                                                 setInsurancePage(1);
                                                                 // Open the insurance detail modal if data is available
-                                                                if ((item as any).insuranceData) {
-                                                                    setSelectedInsurance((item as any).insuranceData);
+                                                                if ('insuranceData' in item) {
+                                                                    setSelectedInsurance(item.insuranceData);
                                                                 }
                                                                 setTimeout(() => {
                                                                     const element = document.getElementById('insurance-section') || document.querySelector('.overflow-x-auto.custom-scrollbar table');
@@ -841,9 +849,9 @@ export const AdminDashboard = () => {
 
                                                             // 2. Background API Call
                                                             if (!item.read) {
-                                                                const idToMark = (item as any).originalId || item.id;
+                                                                const idToMark = ('originalId' in item && typeof item.originalId === 'string' ? item.originalId : undefined) || item.id;
                                                                 // Fire and forget, don't await
-                                                                adminService.markNotificationRead(idToMark, item.type as any)
+                                                                adminService.markNotificationRead(idToMark, item.type)
                                                                     .then(async () => {
                                                                         await dispatch(fetchDashboardStats());
                                                                         queryClient.invalidateQueries({ queryKey: ['admin-stats'] });
@@ -933,6 +941,21 @@ export const AdminDashboard = () => {
                         data={[80, 80, 82, 82, 85, 85, 85]}
                     />
                 </div>
+
+                <section aria-label="Site ziyaretleri" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-600 md:justify-end">
+                    <Globe aria-hidden="true" className="h-4 w-4 shrink-0 text-gray-500" />
+                    <dl className="flex flex-wrap items-center gap-x-4 gap-y-1">
+                        <div className="flex items-baseline gap-1.5">
+                            <dt>Farklı İnternet Bağlantıları</dt>
+                            <dd className="font-semibold tabular-nums text-gray-900">{siteVisits?.uniqueIps.toLocaleString('tr-TR') ?? '—'}</dd>
+                        </div>
+                        <div className="flex items-baseline gap-1.5">
+                            <dt>Toplam Ziyaret</dt>
+                            <dd className="font-semibold tabular-nums text-gray-900">{siteVisits?.totalVisits.toLocaleString('tr-TR') ?? '—'}</dd>
+                        </div>
+                    </dl>
+                    {siteVisitsError && <p role="status">Ziyaret sayıları alınamadı.</p>}
+                </section>
 
                 {/* Tab Navigation */}
                 <div className="sticky top-4 md:top-6 z-[60] w-full flex justify-center mb-6 px-1 sm:px-4 transform-gpu">
@@ -1086,9 +1109,9 @@ export const AdminDashboard = () => {
                                                             });
 
                                                             const chartData = getChartData;
-                                                            chartData.forEach((d: any) => {
+                                                            chartData.forEach((d) => {
                                                                 const row = worksheet.addRow([
-                                                                    d[getDataKey()],
+                                                                    'week' in d ? d.week : d.month,
                                                                     d.revenue,
                                                                     d.bookings,
                                                                     d.bookings > 0 ? d.revenue / d.bookings : 0
@@ -1192,7 +1215,7 @@ export const AdminDashboard = () => {
                                                             }}
                                                             itemStyle={{ padding: 0 }}
                                                             labelStyle={{ marginBottom: '8px', fontWeight: 'bold', color: '#e2e8f0' }}
-                                                            formatter={(value: any, name: any) => [
+                                                            formatter={(value, name) => [
                                                                 name === 'revenue'
                                                                     ? <span key="revenue" className="text-primary-400 font-bold">{(Number(value) || 0).toLocaleString()} ₺</span>
                                                                     : <span key="bookings" className="text-orange-400 font-bold">{value || 0} Adet</span>,
@@ -1243,7 +1266,7 @@ export const AdminDashboard = () => {
                                                             dataKey="value"
                                                             stroke="none"
                                                         >
-                                                            {(revenueData?.byCategory || []).map((_: any, index: number) => (
+                                                            {(revenueData?.byCategory || []).map((_, index) => (
                                                                 <Cell
                                                                     key={`cell-${index}`}
                                                                     fill={['#CC1F26', '#99171C', '#801318', '#660F13', '#4D0B0E', '#B31B21', '#3c3c3b', '#1a1a1a', '#262626'][index % 9]}
@@ -1258,7 +1281,7 @@ export const AdminDashboard = () => {
                                                                 color: 'white',
                                                                 boxShadow: '0 10px 40px -10px rgba(0,0,0,0.5)'
                                                             }}
-                                                            formatter={(value: any) => [`${Number(value).toLocaleString()} ₺`, 'Hasilat']}
+                                                            formatter={(value) => [`${Number(value).toLocaleString()} ₺`, 'Hasilat']}
                                                         />
                                                     </PieChart>
                                                 </ResponsiveContainer>
@@ -1270,8 +1293,8 @@ export const AdminDashboard = () => {
                                             </div>
                                             {/* Legend */}
                                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 mt-6">
-                                                {(revenueData?.byCategory || []).slice(0, 6).map((item: any, i: number) => {
-                                                    const total = (revenueData?.byCategory || []).reduce((acc: number, curr: any) => acc + curr.value, 0);
+                                                {(revenueData?.byCategory || []).slice(0, 6).map((item, i) => {
+                                                    const total = (revenueData?.byCategory || []).reduce((acc, curr) => acc + curr.value, 0);
                                                     const percentage = total > 0 ? ((item.value / total) * 100).toFixed(1) : 0;
                                                     const colors = ['bg-[#6366f1]', 'bg-[#8b5cf6]', 'bg-[#ec4899]', 'bg-[#06b6d4]', 'bg-[#10b981]', 'bg-[#f59e0b]', 'bg-[#3b82f6]'];
 
@@ -1530,7 +1553,7 @@ export const AdminDashboard = () => {
                                                 </td>
                                             </tr>
                                         ) : (
-                                            (franchiseData?.data || []).map((app: any) => {
+                                            (franchiseData?.data || []).map((app) => {
                                                 const statusInfo = FRANCHISE_STATUS_LABELS[app.status] || { label: app.status, color: 'gray' };
                                                 const isHighlighted = highlightedFranchiseId === app.id;
                                                 return (
@@ -1713,9 +1736,9 @@ export const AdminDashboard = () => {
                                                     }
 
                                                     queryClient.invalidateQueries({ queryKey: ['admin-insurances'] });
-                                                } catch (err: any) {
+                                                } catch (err) {
 
-                                                    toast(err.response?.data?.message || 'Yükleme başarısız', 'error');
+                                                    toast(getApiErrorResponse(err)?.data?.message || 'Yükleme başarısız', 'error');
                                                 }
 
                                                 e.target.value = '';
@@ -1784,7 +1807,7 @@ export const AdminDashboard = () => {
                                                             animationBegin={0}
                                                             animationDuration={1500}
                                                         >
-                                                            {insuranceStatsData.data.map((_: any, index: number) => (
+                                                            {insuranceStatsData.data.map((_, index) => (
                                                                 <Cell key={`cell-${index}`} fill={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'][index % 7]} />
                                                             ))}
                                                         </Pie>
@@ -1792,7 +1815,7 @@ export const AdminDashboard = () => {
                                                             contentStyle={{ backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb', color: '#111' }}
                                                             itemStyle={{ color: '#111' }}
                                                             labelStyle={{ color: '#6b7280' }}
-                                                            formatter={(value: any) => [`${Number(value || 0).toLocaleString()} Adet`, 'Poliçe Sayısı']}
+                                                            formatter={(value) => [`${Number(value || 0).toLocaleString()} Adet`, 'Poliçe Sayısı']}
                                                         />
                                                         <Legend
                                                             layout="vertical"
@@ -1840,7 +1863,7 @@ export const AdminDashboard = () => {
                                                             contentStyle={{ backgroundColor: '#fff', borderRadius: '12px', border: '1px solid #e5e7eb', color: '#111' }}
                                                             itemStyle={{ color: '#111' }}
                                                             labelStyle={{ color: '#6b7280' }}
-                                                            formatter={(value: any) => [`${Number(value || 0).toLocaleString()} ₺`, 'Kazanç']}
+                                                            formatter={(value) => [`${Number(value || 0).toLocaleString()} ₺`, 'Kazanç']}
                                                             cursor={{ fill: 'rgba(0,0,0,0.05)' }}
                                                         />
                                                         <Bar
@@ -1848,7 +1871,7 @@ export const AdminDashboard = () => {
                                                             radius={[6, 6, 0, 0]}
                                                             animationDuration={1500}
                                                         >
-                                                            {insuranceStatsData.data.map((_: any, index: number) => (
+                                                            {insuranceStatsData.data.map((_, index) => (
                                                                 <Cell key={`cell-${index}`} fill={['#3B82F6', '#10B981', '#F59E0B', '#EF4444', '#8B5CF6', '#EC4899', '#06B6D4'][index % 7]} />
                                                             ))}
                                                         </Bar>
@@ -1914,9 +1937,9 @@ export const AdminDashboard = () => {
                                                 </td>
                                             </tr>
                                         ) : (
-                                            (sortedInsurances || []).map((group: any) => {
-                                                const statuses = group.insurances.map((i: any) => getInsuranceStatus(i));
-                                                const worstStatus = statuses.sort((a: any, b: any) => a.priority - b.priority)[0];
+                                            (sortedInsurances || []).map((group) => {
+                                                const statuses = group.insurances.map((i) => getInsuranceStatus(i));
+                                                const worstStatus = statuses.sort((a, b) => a.priority - b.priority)[0];
                                                 const isExpanded = expandedTCs.has(group.tcNo);
 
                                                 let rowStyle = "hover:bg-black/[0.02] transition-colors border-b border-black/5";
@@ -2020,7 +2043,7 @@ export const AdminDashboard = () => {
                                                             <tr className="bg-black/[0.02]">
                                                                 <td colSpan={5} className="p-0 border-b border-black/5">
                                                                     <div className="p-4 pl-12 bg-black/[0.03] space-y-2 animate-in slide-in-from-top-2 duration-200">
-                                                                        {group.insurances.map((ins: any) => {
+                                                                        {group.insurances.map((ins) => {
                                                                             const status = getInsuranceStatus(ins);
                                                                             const expDate = new Date(ins.startDate);
                                                                             expDate.setFullYear(expDate.getFullYear() + 1);
@@ -2048,7 +2071,7 @@ export const AdminDashboard = () => {
                                                                                         </div>
                                                                                         <div className="w-24">
                                                                                             <div className="text-[10px] text-gray-600 font-bold uppercase tracking-wider mb-0.5">Tutar</div>
-                                                                                            <div className="text-xs font-black text-[#111111]">{parseFloat(ins.amount).toLocaleString()} TL</div>
+                                                                                            <div className="text-xs font-black text-[#111111]">{Number(ins.amount).toLocaleString()} TL</div>
                                                                                         </div>
                                                                                     </div>
                                                                                     <div className="flex items-center gap-4">
@@ -2221,7 +2244,7 @@ export const AdminDashboard = () => {
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-black/5">
-                                                {membersData.data.map((member: any) => (
+                                                {membersData.data.map((member) => (
                                                     <tr key={member.id} className="hover:bg-black/[0.02] transition-colors">
                                                         <td className="px-6 py-4">
                                                             <div className="flex items-center gap-3">
@@ -2260,7 +2283,7 @@ export const AdminDashboard = () => {
                                                             )}
                                                         </td>
                                                         <td className="px-6 py-4 text-sm text-gray-500">
-                                                            {new Date(member.createdAt).toLocaleDateString('tr-TR')}
+                                                            {new Date(member.createdAt ?? '').toLocaleDateString('tr-TR')}
                                                         </td>
                                                         <td className="px-6 py-4">
                                                             <div className="flex justify-center gap-2">
@@ -2405,7 +2428,7 @@ export const AdminDashboard = () => {
                                 </div>
                             ) : (
                                 <div className="space-y-3 max-h-[60vh] overflow-y-auto pr-1">
-                                    {memberBookingsData.data.map((booking: any) => {
+                                    {memberBookingsData.data.map((booking) => {
                                         const statusMap: Record<string, { label: string; color: string }> = {
                                             RESERVED: { label: 'Rezerve', color: 'bg-blue-500/10 text-blue-600 border-blue-500/20' },
                                             ACTIVE: { label: 'Aktif', color: 'bg-green-500/10 text-green-600 border-green-500/20' },
@@ -2544,30 +2567,30 @@ export const AdminDashboard = () => {
                                 </div>
 
                                 {/* Experience & Message */}
-                                {(selectedFranchise.details?.experience || selectedFranchise.details?.message) && (
+                                {Boolean(selectedFranchise.details?.experience || selectedFranchise.details?.message) && (
                                     <div className="bg-black/[0.02] rounded-xl p-4 border border-black/5">
                                         <h4 className="text-sm font-bold text-primary-500 mb-3 uppercase tracking-wider">Deneyim & Mesaj</h4>
-                                        {selectedFranchise.details?.experience && (
+                                        {Boolean(selectedFranchise.details?.experience) && (
                                             <div className="mb-4">
                                                 <span className="text-gray-600 text-sm block mb-1 font-medium">Deneyim:</span>
                                                 <p className="text-gray-700 text-sm whitespace-pre-wrap break-words">
-                                                    {typeof selectedFranchise.details.experience === 'object' 
-                                                        ? Object.entries(selectedFranchise.details.experience)
+                                                    {typeof selectedFranchise.details?.experience === 'object'
+                                                        ? Object.entries(selectedFranchise.details?.experience ?? {})
                                                             .filter(([_, v]) => v)
                                                             .map(([k, v]) => `${k}: ${v}`)
                                                             .join(' | ')
-                                                        : String(selectedFranchise.details.experience)
+                                                        : String(selectedFranchise.details?.experience)
                                                     }
                                                 </p>
                                             </div>
                                         )}
-                                        {selectedFranchise.details?.message && (
+                                        {Boolean(selectedFranchise.details?.message) && (
                                             <div>
                                                 <span className="text-gray-600 text-sm block mb-1 font-medium">Mesaj:</span>
                                                 <p className="text-gray-700 text-sm whitespace-pre-wrap break-words">
-                                                    {typeof selectedFranchise.details.message === 'object'
-                                                        ? JSON.stringify(selectedFranchise.details.message)
-                                                        : String(selectedFranchise.details.message)
+                                                    {typeof selectedFranchise.details?.message === 'object'
+                                                        ? JSON.stringify(selectedFranchise.details?.message)
+                                                        : String(selectedFranchise.details?.message)
                                                     }
                                                 </p>
                                             </div>

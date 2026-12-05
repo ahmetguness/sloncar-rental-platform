@@ -5,7 +5,10 @@ import { authMiddleware, adminGuard, validate, deleteGuard } from '../../middlew
 import { createInsuranceSchema, updateInsuranceSchema } from './insurance.dto.js';
 
 const router = Router();
-const upload = multer({ storage: multer.memoryStorage() });
+const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 5 * 1024 * 1024, files: 1, parts: 2 },
+});
 
 // Admin routes for insurances
 router.get(

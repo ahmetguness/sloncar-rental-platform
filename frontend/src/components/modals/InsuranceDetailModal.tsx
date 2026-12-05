@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../../utils/apiError';
+import type { User } from '../../services/types';
 import React, { useState } from 'react';
 import { adminService } from '../../services/api';
 import { useToast } from '../ui/Toast';
@@ -17,7 +19,7 @@ interface InsuranceDetailModalProps {
     insurance: UserInsurance;
     onClose: () => void;
     onUpdate?: () => void;
-    currentUser: any;
+    currentUser: User | null;
 }
 
 const inputClass = "w-full bg-[#F9FAFB] border border-[#E5E7EB] rounded-lg px-3 py-1.5 text-[#111111] focus:ring-2 focus:ring-blue-500 focus:border-transparent";
@@ -62,8 +64,8 @@ const InsuranceDetailModal: React.FC<InsuranceDetailModalProps> = ({ insurance, 
             addToast('Sigorta kaydı başarıyla güncellendi', 'success');
             setIsEditing(false);
             if (onUpdate) onUpdate();
-        } catch (error: any) {
-            addToast(error.response?.data?.message || 'Sigorta güncellenirken bir hata oluştu', 'error');
+        } catch (error) {
+            addToast(getApiErrorResponse(error)?.data?.message || 'Sigorta güncellenirken bir hata oluştu', 'error');
         } finally {
             setIsSaving(false);
         }
@@ -76,8 +78,8 @@ const InsuranceDetailModal: React.FC<InsuranceDetailModalProps> = ({ insurance, 
             addToast('Sigorta kaydı başarıyla silindi', 'success');
             if (onUpdate) onUpdate();
             onClose();
-        } catch (error: any) {
-            addToast(error.response?.data?.message || 'Sigorta silinirken bir hata oluştu', 'error');
+        } catch (error) {
+            addToast(getApiErrorResponse(error)?.data?.message || 'Sigorta silinirken bir hata oluştu', 'error');
             setIsDeletingConfirmed(false);
         }
     };

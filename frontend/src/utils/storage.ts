@@ -1,3 +1,4 @@
+import type { User } from '../services/types';
 
 // Utility to handle storage operations (localStorage vs sessionStorage)
 // This is used to support "Remember Me" functionality where:
@@ -5,7 +6,7 @@
 // - Remember Me = false -> sessionStorage (clears when browser closes)
 
 // Standalone functions to avoid `this` context issues or circular references
-const log = (_msg: string, ..._args: any[]) => {
+const log = (_msg: string, ..._args: unknown[]) => {
     // Debug log disabled for production
 };
 
@@ -19,11 +20,24 @@ const getToken = (): string | null => {
     return local || session;
 };
 
-const getUser = (): any | null => {
+const getUser = (): User | null => {
     if (typeof window === 'undefined') return null;
     const userStr = localStorage.getItem('user') || sessionStorage.getItem('user');
     try {
-        return userStr ? JSON.parse(userStr) : null;
+        if (!userStr) return null;
+        const user: unknown = JSON.parse(userStr);
+        if (typeof user !== 'object' || user === null ||
+            !('id' in user) || typeof user.id !== 'string' ||
+            !('email' in user) || typeof user.email !== 'string' ||
+            !('name' in user) || typeof user.name !== 'string' ||
+            !('role' in user) || !['ADMIN', 'STAFF', 'USER'].includes(String(user.role))) {
+            return null;
+        }
+
+        return {
+            ...user,
+            membershipType: 'membershipType' in user && user.membershipType === 'CORPORATE' ? 'CORPORATE' : 'INDIVIDUAL',
+        } as User;
     } catch (e) {
         console.error('Failed to parse user from storage', e);
         return null;
@@ -47,13 +61,15 @@ const parseJwt = (token: string) => {
         const jsonPayload = decodeURIComponent((typeof window !== 'undefined' ? window.atob(base64) : Buffer.from(base64, 'base64').toString('binary')).split('').map(function (c) {
             return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
         }).join(''));
-        return JSON.parse(jsonPayload);
+        const decoded: unknown = JSON.parse(jsonPayload);
+        if (typeof decoded !== 'object' || decoded === null || !('exp' in decoded)) return null;
+        return typeof decoded.exp === 'number' ? { exp: decoded.exp } : null;
     } catch {
         return null;
     }
 };
 
-const setAuth = (token: string, user: any, rememberMe: boolean) => {
+const setAuth = (token: string, user: User, rememberMe: boolean) => {
     log(`Setting auth. RememberMe: ${rememberMe}`);
 
     // Check token expiration
@@ -85,7 +101,7 @@ const setAuth = (token: string, user: any, rememberMe: boolean) => {
     }
 };
 
-const setUser = (user: any) => {
+const setUser = (user: User) => {
     const userStr = JSON.stringify(user);
     if (typeof window !== 'undefined') {
         if (localStorage.getItem('user')) {

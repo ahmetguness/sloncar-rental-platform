@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
  
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -85,7 +85,7 @@ describe('Cars Module', () => {
 
     beforeEach(() => {
         vi.clearAllMocks();
-        adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+        adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
     });
 
     describe('Vehicle plate visibility', () => {
@@ -101,7 +101,7 @@ describe('Cars Module', () => {
             const guest = await request(app).get('/api/cars/admin');
             expect(guest.status).toBe(401);
 
-            const customerToken = signToken({ userId: 'customer-1', email: 'customer@test.com', role: 'USER' });
+            const customerToken = issueTestToken({ userId: 'customer-1', email: 'customer@test.com', role: 'USER' });
             const customer = await request(app).get('/api/cars/admin').set('Authorization', 'Bearer ' + customerToken);
             expect(customer.status).toBe(403);
 
@@ -122,8 +122,8 @@ describe('Cars Module', () => {
                 { id: 'car-2', brand: 'Audi', model: 'A4' },
             ];
 
-            (prisma.car.count as any).mockResolvedValue(2);
-            (prisma.car.findMany as any).mockResolvedValue(mockCars);
+            vi.mocked(prisma.car.count, { partial: true }).mockResolvedValue(2);
+            vi.mocked(prisma.car.findMany, { partial: true }).mockResolvedValue(mockCars);
 
             const res = await request(app).get('/api/cars');
 
@@ -135,8 +135,8 @@ describe('Cars Module', () => {
         });
 
         it('should filter cars by brand', async () => {
-            (prisma.car.count as any).mockResolvedValue(1);
-            (prisma.car.findMany as any).mockResolvedValue([{ id: 'car-1', brand: 'BMW' }]);
+            vi.mocked(prisma.car.count, { partial: true }).mockResolvedValue(1);
+            vi.mocked(prisma.car.findMany, { partial: true }).mockResolvedValue([{ id: 'car-1', brand: 'BMW' }]);
 
             const res = await request(app).get('/api/cars?brand=BMW');
 
@@ -149,14 +149,14 @@ describe('Cars Module', () => {
         });
 
         it('should get unique brands', async () => {
-            (prisma.car.findMany as any).mockResolvedValue([{ brand: 'BMW' }, { brand: 'Audi' }]);
+            vi.mocked(prisma.car.findMany, { partial: true }).mockResolvedValue([{ brand: 'BMW' }, { brand: 'Audi' }]);
             const res = await request(app).get('/api/cars/brands');
             expect(res.status).toBe(200);
             expect(res.body.success).toBe(true);
         });
 
         it('should get unique categories', async () => {
-            (prisma.car.findMany as any).mockResolvedValue([{ category: 'SUV' }]);
+            vi.mocked(prisma.car.findMany, { partial: true }).mockResolvedValue([{ category: 'SUV' }]);
             const res = await request(app).get('/api/cars/categories');
             expect(res.status).toBe(200);
             expect(res.body.success).toBe(true);
@@ -182,9 +182,9 @@ describe('Cars Module', () => {
                 branchId: '550e8400-e29b-41d4-a716-446655440000',
             };
 
-            (prisma.branch.findUnique as any).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440000' });
-            (prisma.car.findUnique as any).mockResolvedValue(null);
-            (prisma.car.create as any).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440001', ...carData });
+            vi.mocked(prisma.branch.findUnique, { partial: true }).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440000' });
+            vi.mocked(prisma.car.findUnique, { partial: true }).mockResolvedValue(null);
+            vi.mocked(prisma.car.create, { partial: true }).mockResolvedValue({ id: '550e8400-e29b-41d4-a716-446655440001', ...carData });
 
             const res = await request(app)
                 .post('/api/cars')
@@ -196,7 +196,7 @@ describe('Cars Module', () => {
         });
 
         it('should block non-admin from creating a car', async () => {
-            const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+            const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
 
             const res = await request(app)
                 .post('/api/cars')
@@ -219,8 +219,8 @@ describe('Cars Module', () => {
     describe('DELETE /api/cars/:id', () => {
         it('should delete a car with no bookings', async () => {
             const validId = '550e8400-e29b-41d4-a716-446655440001';
-            (prisma.booking.count as any).mockResolvedValue(0);
-            (prisma.car.findUnique as any).mockResolvedValue({ id: validId });
+            vi.mocked(prisma.booking.count, { partial: true }).mockResolvedValue(0);
+            vi.mocked(prisma.car.findUnique, { partial: true }).mockResolvedValue({ id: validId });
 
             const res = await request(app)
                 .delete(`/api/cars/${validId}`)
@@ -231,7 +231,7 @@ describe('Cars Module', () => {
 
         it('should block deletion if car has bookings', async () => {
             const validId = '550e8400-e29b-41d4-a716-446655440001';
-            (prisma.booking.count as any).mockResolvedValue(1);
+            vi.mocked(prisma.booking.count, { partial: true }).mockResolvedValue(1);
 
             const res = await request(app)
                 .delete(`/api/cars/${validId}`)
@@ -244,7 +244,7 @@ describe('Cars Module', () => {
     describe('GET /api/cars/:id', () => {
         it('should return car details', async () => {
             const validId = '550e8400-e29b-41d4-a716-446655440001';
-            (prisma.car.findUnique as any).mockResolvedValue({ id: validId, brand: 'BMW' });
+            vi.mocked(prisma.car.findUnique, { partial: true }).mockResolvedValue({ id: validId, brand: 'BMW' });
 
             const res = await request(app).get(`/api/cars/${validId}`);
 
@@ -261,7 +261,7 @@ describe('Cars Module', () => {
     describe('GET /api/cars/:id/availability', () => {
         it('should return availability for a car', async () => {
             const validId = '550e8400-e29b-41d4-a716-446655440001';
-            (prisma.booking.findMany as any).mockResolvedValue([]);
+            vi.mocked(prisma.booking.findMany, { partial: true }).mockResolvedValue([]);
 
             const res = await request(app)
                 .get(`/api/cars/${validId}/availability?from=2026-12-01&to=2026-12-05`);

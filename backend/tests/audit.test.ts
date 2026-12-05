@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -39,8 +39,8 @@ vi.mock('../src/lib/prisma.js', () => {
 });
 
 describe('Audit Module', () => {
-    const adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
-    const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+    const adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+    const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -48,10 +48,10 @@ describe('Audit Module', () => {
 
     describe('GET /api/admin/audit-logs', () => {
         it('should list audit logs for super admin', async () => {
-            (prisma.actionLog.findMany as any).mockResolvedValue([
+            vi.mocked(prisma.actionLog.findMany, { partial: true }).mockResolvedValue([
                 { id: '1', action: 'LOGIN', userId: 'user-1', createdAt: new Date() }
             ]);
-            (prisma.actionLog.count as any).mockResolvedValue(1);
+            vi.mocked(prisma.actionLog.count, { partial: true }).mockResolvedValue(1);
 
             const res = await request(app)
                 .get('/api/admin/audit-logs')
@@ -71,8 +71,8 @@ describe('Audit Module', () => {
         });
 
         it('should filter logs by action', async () => {
-            (prisma.actionLog.findMany as any).mockResolvedValue([]);
-            (prisma.actionLog.count as any).mockResolvedValue(0);
+            vi.mocked(prisma.actionLog.findMany, { partial: true }).mockResolvedValue([]);
+            vi.mocked(prisma.actionLog.count, { partial: true }).mockResolvedValue(0);
 
             const res = await request(app)
                 .get('/api/admin/audit-logs?action=LOGIN')

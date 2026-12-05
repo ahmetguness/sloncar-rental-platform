@@ -133,7 +133,7 @@ export const AdminCampaigns = () => {
                 await campaignService.update(editingCampaign.id, dataToSubmit);
                 addToast('Kampanya güncellendi', 'success');
             } else {
-                await campaignService.create(dataToSubmit as any);
+                await campaignService.create(dataToSubmit);
                 addToast('Kampanya oluşturuldu', 'success');
             }
             setIsModalOpen(false);

@@ -16,6 +16,14 @@ vi.mock('../../../lib/jwt.js', () => ({
     signToken: vi.fn().mockReturnValue('mock-token'),
 }));
 
+vi.mock('bcryptjs', () => ({
+    default: { hash: vi.fn(async () => 'test-password-hash') },
+}));
+
+vi.mock('../../../lib/mail.js', () => ({
+    sendEmailVerificationEmail: vi.fn(async () => true),
+}));
+
 // ─── Generators ────────────────────────────────────────────────────────────────
 
 /** Valid email arbitrary */

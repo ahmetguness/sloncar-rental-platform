@@ -1,3 +1,4 @@
+import { getApiErrorResponse } from '../../utils/apiError';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { adminService, authService } from '../../services/api';
@@ -26,13 +27,13 @@ const initialState: AuthState = {
 
 export const loginUser = createAsyncThunk(
     'auth/login',
-    async (credentials: any, { rejectWithValue }) => {
+    async (credentials: Parameters<typeof adminService.login>[0], { rejectWithValue }) => {
         try {
             const data = await adminService.login(credentials);
             return data;
-        } catch (err: any) {
-            const msg = err.response?.data?.message
-                || err.response?.data?.error?.message
+        } catch (err) {
+            const msg = getApiErrorResponse(err)?.data?.message
+                || getApiErrorResponse(err)?.data?.error?.message
                 || 'Giriş yapılamadı';
             return rejectWithValue(msg);
         }
@@ -45,8 +46,8 @@ export const registerUser = createAsyncThunk(
         try {
             const result = await authService.register(data);
             return result;
-        } catch (err: any) {
-            return rejectWithValue(err.response?.data?.message || 'Kayıt yapılamadı');
+        } catch (err) {
+            return rejectWithValue(getApiErrorResponse(err)?.data?.message || 'Kayıt yapılamadı');
         }
     }
 );

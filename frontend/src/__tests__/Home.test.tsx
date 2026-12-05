@@ -1,14 +1,15 @@
+import type { Car } from '../services/types';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../test/test-utils';
-import { Home } from '../pages/Home';
-import { carService, brandService } from '../services/api';
+import { Home } from '../_pages/Home';
+import { carService, brandService, branchService } from '../services/api';
 import { campaignService } from '../services/campaign.service';
 
 // Set global timeout for this file
 vi.setConfig({ testTimeout: 60000 });
 
 vi.mock('react-datepicker', () => ({
-    default: ({ onChange, placeholderText, name }: any) => (
+    default: ({ onChange, placeholderText, name }: { onChange: (date: Date | null) => void; placeholderText?: string; name?: string }) => (
         <input
             data-testid="datepicker"
             name={name}
@@ -28,6 +29,8 @@ vi.mock('../services/api', () => ({
         getUsedBrands: vi.fn(),
         getUsedCategories: vi.fn(),
     },
+    branchService: { getAll: vi.fn() },
+    logApiWarning: vi.fn(),
     brandService: {
         getAllAdmin: vi.fn(),
     },
@@ -71,9 +74,10 @@ describe('Home Page', () => {
             doors: 4,
             color: 'Black',
             branchId: '1',
-            plate: '34ABC123',
-            branch: { id: '1', name: 'Manisa' }
-        } as any
+            mileage: 0,
+            isFeatured: false,
+            branch: { id: '1', name: 'Manisa', city: 'Manisa', address: '' }
+        } satisfies Car
     ];
 
     const mockBrands = [
@@ -85,7 +89,8 @@ describe('Home Page', () => {
         vi.mocked(carService.getAll).mockResolvedValue({
             data: mockCars,
             pagination: { total: 1, totalPages: 1, page: 1, limit: 10 }
-        } as any);
+        });
+        vi.mocked(branchService.getAll).mockResolvedValue([]);
         vi.mocked(brandService.getAllAdmin).mockResolvedValue(mockBrands);
         vi.mocked(carService.getUsedBrands).mockResolvedValue([{ name: 'BMW', logoUrl: 'bmw.png' }]);
         vi.mocked(carService.getUsedCategories).mockResolvedValue(['SUV']);
@@ -103,9 +108,7 @@ describe('Home Page', () => {
         }, waitForConfig);
 
         // Then verify some hero elements are present
-        const buttons = screen.queryAllByRole('button');
-        const hasHeroBtn = buttons.some(btn => /İNCELE/i.test(btn.textContent || ''));
-        expect(hasHeroBtn).toBe(true);
+        expect(screen.getByRole('link', { name: 'ARAÇLARI İNCELE' })).toBeInTheDocument();
     }, 45000);
 
     it('handles brand filtering', async () => {
@@ -128,7 +131,7 @@ describe('Home Page', () => {
     it('handles category filtering', async () => {
         render(<Home />);
 
-        const select = await screen.findByRole('combobox', {}, waitForConfig);
+        const select = (await screen.findAllByRole('combobox', {}, waitForConfig)).find(element => element.getAttribute('name') === 'category')!;
 
         await waitFor(() => {
             expect(screen.queryAllByText(/SUV/i).length).toBeGreaterThan(0);
@@ -150,7 +153,7 @@ describe('Home Page', () => {
         vi.mocked(carService.getAll).mockResolvedValueOnce({
             data: [],
             pagination: { total: 0, totalPages: 1, page: 1, limit: 10 }
-        } as any);
+        });
 
         render(<Home />);
 

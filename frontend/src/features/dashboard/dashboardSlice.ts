@@ -1,3 +1,4 @@
+import { getApiErrorResponse } from '../../utils/apiError';
 import { createSlice, createAsyncThunk } from '@reduxjs/toolkit';
 import type { PayloadAction } from '@reduxjs/toolkit';
 import { adminService } from '../../services/api';
@@ -5,7 +6,7 @@ import type { DashboardStats } from '../../services/types';
 
 export interface DashboardState {
     stats: DashboardStats | null;
-    revenueData: any | null; // For the chart
+    revenueData: Awaited<ReturnType<typeof adminService.getRevenueAnalytics>> | null; // For the chart
     loading: boolean;
     error: string | null;
 }
@@ -23,8 +24,8 @@ export const fetchDashboardStats = createAsyncThunk(
         try {
             const data = await adminService.getDashboard();
             return data;
-        } catch (err: any) {
-            return rejectWithValue(err.response?.data?.message || 'Dashboard verileri alınamadı');
+        } catch (err) {
+            return rejectWithValue(getApiErrorResponse(err)?.data?.message || 'Dashboard verileri alınamadı');
         }
     }
 );
@@ -35,9 +36,9 @@ export const fetchRevenueAnalytics = createAsyncThunk(
         try {
             const data = await adminService.getRevenueAnalytics(year);
             return data;
-        } catch (err: any) {
+        } catch (err) {
             // Revenue analytics might fail, but shouldn't block the whole dashboard
-            return rejectWithValue(err.response?.data?.message || 'Gelir verileri alınamadı');
+            return rejectWithValue(getApiErrorResponse(err)?.data?.message || 'Gelir verileri alınamadı');
         }
     }
 );

@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams } from 'next/navigation';
 import { carService, bookingService, branchService } from '../services/api';
@@ -53,16 +54,14 @@ export const Booking = () => {
     const [totalPrice, setTotalPrice] = useState(0);
     const [bookedDates, setBookedDates] = useState<Date[]>([]);
     const [copied, setCopied] = useState(false);
-    const { data: settings, loading: settingsLoading } = useAppSelector(state => state.settings);
     const { user } = useAppSelector(state => state.auth);
-    const isPaymentEnabled = !settingsLoading && settings['paymentEnabled'] !== 'false';
 
     // Form State
     const [startDate, setStartDate] = useState<Date | null>(null);
     const [endDate, setEndDate] = useState<Date | null>(null);
     const [customerType, setCustomerType] = useState<'INDIVIDUAL' | 'CORPORATE'>('INDIVIDUAL');
 
-    const [formData, setFormData] = useState<Partial<CreateBookingRequest>>({
+    const [formData, setFormData] = useState<Omit<CreateBookingRequest, 'carId' | 'kvkkAccepted'>>({
         pickupDate: '',
         dropoffDate: '',
         customerName: '',
@@ -100,9 +99,9 @@ export const Booking = () => {
                 customerSurname: prev.customerSurname || surname,
                 customerEmail: prev.customerEmail || user.email || '',
                 customerPhone: prev.customerPhone || (user.phone ? formatPhoneNumber(user.phone) : ''),
-                customerTC: prev.customerTC || (user as any).tcNo || (user as any).taxNumber || '',
-                customerCompanyTitle: prev.customerCompanyTitle || (user as any).companyName || '',
-                customerAddress: prev.customerAddress || (user as any).companyAddress || '',
+                customerTC: prev.customerTC || user.tcNo || user.taxNumber || '',
+                customerCompanyTitle: prev.customerCompanyTitle || user.companyName || '',
+                customerAddress: prev.customerAddress || user.companyAddress || '',
             }));
             if (user.membershipType) {
                 setCustomerType(user.membershipType);
@@ -169,8 +168,8 @@ export const Booking = () => {
 
                 if (schedule && schedule.calendar) {
                     const booked = schedule.calendar
-                        .filter((day: any) => day.status === 'booked')
-                        .map((day: any) => {
+                        .filter((day) => day.status === 'booked')
+                        .map((day) => {
                             const [y, m, d] = day.date.split('-').map(Number);
                             return new Date(y, m - 1, d);
                         });
@@ -223,7 +222,7 @@ export const Booking = () => {
 
 
     const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-        let value: any = e.target.value;
+        let value: string | boolean = e.target.value;
         const target = e.target as HTMLInputElement;
         if (target.type === 'checkbox') {
             value = target.checked;
@@ -267,7 +266,7 @@ export const Booking = () => {
 
         try {
             // Clean payload
-            const payload: any = {
+            const payload: CreateBookingRequest = {
                 ...formData,
                 carId: car.id,
                 pickupBranchId: formData.pickupBranchId || car.branchId,
@@ -291,7 +290,7 @@ export const Booking = () => {
 
             if (!payload.notes) delete payload.notes;
 
-            const res = await bookingService.create(payload as CreateBookingRequest);
+            const res = await bookingService.create(payload);
             setSuccessCode(res.data.bookingCode);
             window.scrollTo({ top: 0, behavior: 'smooth' });
             confetti({
@@ -300,14 +299,14 @@ export const Booking = () => {
                 origin: { y: 0.6 },
                 colors: ['#E30613', '#111111', '#ffffff']
             });
-        } catch (err: any) {
+        } catch (err) {
             console.error('Booking Error:', err);
 
             // Handle different error structures
             let errorMessage = 'Rezervasyon oluşturulurken bir hata oluştu';
 
-            if (err.response?.data) {
-                const data = err.response.data;
+            const data = getApiErrorResponse(err)?.data;
+            if (data) {
 
                 // Case: { error: { message: "..." } }
                 if (data.error && typeof data.error === 'object' && data.error.message) {
@@ -318,15 +317,9 @@ export const Booking = () => {
                     errorMessage = data.message;
                 }
                 // Case: { error: "..." }
-                else if (typeof data.error === 'string') {
-                    errorMessage = data.error;
+                else if (data.errorText !== undefined) {
+                    errorMessage = data.errorText;
                 }
-                // Case: { code: "...", message: "..." } directly in data
-                else if (data.code && data.message) {
-                    errorMessage = data.message;
-                }
-                // Fallback: try to stringify if it's an object but not a known structure?
-                // Better to show generic error than raw JSON
             }
 
             setError(errorMessage);

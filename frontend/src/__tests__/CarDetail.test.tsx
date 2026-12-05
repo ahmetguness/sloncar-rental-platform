@@ -1,33 +1,18 @@
-import { render, screen, waitFor } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { CarDetail } from '../pages/CarDetail';
-import { BrowserRouter } from 'react-router-dom';
-import { carService } from '../services/api';
+import { render, screen } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { CarDetail } from '../_pages/CarDetail';
+import type { Car } from '../services/types';
 
-// Mock the API service
-vi.mock('../services/api', () => ({
-    carService: {
-        getById: vi.fn()
-    }
-}));
-
-// Mock useParams
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useParams: () => ({ id: '1' })
-    };
-});
-
-const mockCar = {
+const mockCar: Car = {
+    branchId: 'branch', color: 'Black', doors: 2, dailyPrice: 0,
+    status: 'ACTIVE', isFeatured: false, type: 'SALE',
     id: '1',
     brand: 'BMW',
     model: 'M4',
     year: 2023,
     salePrice: 5000000,
     mileage: 15000,
-    fuel: 'GASOLINE',
+    fuel: 'PETROL',
     transmission: 'AUTO',
     seats: 4,
     images: ['image1.jpg'],
@@ -40,45 +25,11 @@ const mockCar = {
 };
 
 describe('CarDetail Page', () => {
-    beforeEach(() => {
-        vi.clearAllMocks();
-    });
+    it('renders the provided car details', () => {
+        render(<CarDetail car={mockCar} />);
 
-    it('renders loader initially', () => {
-        (carService.getById as any).mockReturnValue(new Promise(() => { })); // Never resolves
-        render(
-            <BrowserRouter>
-                <CarDetail />
-            </BrowserRouter>
-        );
-        expect(screen.getByText(/Araç detayları yükleniyor/i)).toBeDefined();
-    });
-
-    it('renders car details after loading', async () => {
-        (carService.getById as any).mockResolvedValue(mockCar);
-        render(
-            <BrowserRouter>
-                <CarDetail />
-            </BrowserRouter>
-        );
-
-        await waitFor(() => {
-            expect(screen.getByText(/BMW/i)).toBeDefined();
-            expect(screen.getByText(/M4/i)).toBeDefined();
-            expect(screen.getByText(/5.000.000/)).toBeDefined();
-        });
-    });
-
-    it('renders "not found" when car doesn\'t exist', async () => {
-        (carService.getById as any).mockResolvedValue(null);
-        render(
-            <BrowserRouter>
-                <CarDetail />
-            </BrowserRouter>
-        );
-
-        await waitFor(() => {
-            expect(screen.getByText(/Araç bulunamadı/i)).toBeDefined();
-        });
+        expect(screen.getAllByText(/BMW/i).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/M4/i).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/5.000.000/).length).toBeGreaterThan(0);
     });
 });

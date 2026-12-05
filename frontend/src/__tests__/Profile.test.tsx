@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '../test/test-utils';
-import { Profile } from '../pages/Profile';
+import { Profile } from '../_pages/Profile';
 
 // Mock assets
 vi.mock('../assets/logo/logo.jpg', () => ({ default: 'test-logo' }));
@@ -23,20 +23,16 @@ vi.mock('../services/api', () => ({
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: mockNavigate, replace: mockNavigate }),
+}));
 
 const authenticatedState = {
     auth: {
-        user: { id: '1', email: 'test@test.com', name: 'Test', role: 'ADMIN', membershipType: 'INDIVIDUAL' },
+        user: { id: '1', email: 'test@test.com', name: 'Test', role: 'ADMIN' as const, membershipType: 'INDIVIDUAL' as const },
         token: 'fake-token',
         isAuthenticated: true,
-        status: 'idle',
+        status: 'idle' as const,
         error: null,
     },
 };
@@ -45,7 +41,7 @@ const individualProfile = {
     id: '1',
     email: 'bireysel@test.com',
     name: 'Ahmet Yılmaz',
-    role: 'USER',
+    role: 'USER' as const,
     phone: '5321234567',
     membershipType: 'INDIVIDUAL' as const,
     tcNo: '12345678901',
@@ -59,7 +55,7 @@ const corporateProfile = {
     id: '2',
     email: 'kurumsal@test.com',
     name: 'Mehmet Demir',
-    role: 'USER',
+    role: 'USER' as const,
     phone: '5329876543',
     membershipType: 'CORPORATE' as const,
     companyName: 'ABC Lojistik A.Ş.',

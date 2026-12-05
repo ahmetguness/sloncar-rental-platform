@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
 import Link from 'next/link';
 import { useState } from 'react';
 import { franchiseService } from '../services/api';
@@ -91,8 +92,8 @@ export const Franchise = () => {
                 message: formData.message || undefined,
             });
             setSuccess({ applicationNumber: result.applicationNumber });
-        } catch (err: any) {
-            setError(err.response?.data?.error?.message || 'Başvuru gönderilemedi. Lütfen tekrar deneyin.');
+        } catch (err) {
+            setError(getApiErrorResponse(err)?.data?.error?.message || 'Başvuru gönderilemedi. Lütfen tekrar deneyin.');
         } finally {
             setLoading(false);
         }

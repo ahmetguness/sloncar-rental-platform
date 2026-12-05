@@ -1,15 +1,16 @@
 
-import prisma from '../src/lib/prisma';
+import { PrismaClient } from '@prisma/client';
 
-interface BrandData {
-    name: string;
-    image: {
-        optimized: string;
-    };
-}
+import { z } from 'zod';
+
+const prisma = new PrismaClient();
+const brandsSchema = z.array(z.object({
+    name: z.string(),
+    image: z.object({ optimized: z.string().url() }),
+}));
 
 async function main() {
-    console.log('🌱 Starting Brand Seeding...');
+    console.log('ğŸŒ± Starting Brand Seeding...');
 
     try {
         const response = await fetch('https://raw.githubusercontent.com/filippofilip95/car-logos-dataset/master/logos/data.json');
@@ -18,34 +19,23 @@ async function main() {
             throw new Error(`Failed to fetch data: ${response.statusText}`);
         }
 
-        const brands: BrandData[] = await response.json();
-        console.log(`📦 Fetched ${brands.length} brands from remote source.`);
+        const brands = brandsSchema.parse(await response.json());
+        console.log(`ğŸ“¦ Fetched ${brands.length} brands from remote source.`);
 
         let count = 0;
 
         for (const brand of brands) {
-            // We focus on popular brands to avoid clogging the DB with 300+ obscure ones, 
-            // OR we just import them all. User said "search free api", so import all seems fair, 
-            // but maybe limit to common ones if needed. For now, let's import all.
-
-            // Upsert to avoid duplicates
-            await prisma.carBrand.upsert({
-                where: { name: brand.name },
-                update: {
-                    logoUrl: brand.image.optimized
-                },
-                create: {
-                    name: brand.name,
-                    logoUrl: brand.image.optimized
-                }
+            const result = await prisma.car.updateMany({
+                where: { brand: { equals: brand.name, mode: 'insensitive' }, brandLogo: null },
+                data: { brandLogo: brand.image.optimized },
             });
-            process.stdout.write('.');
-            count++;
+            count += result.count;
         }
 
-        console.log(`\n✅ Successfully seeded ${count} brands.`);
+        console.log(`\nâœ… Updated logos for ${count} cars.`);
     } catch (error) {
-        console.error('❌ Seeding failed:', error);
+        console.error('âŒ Seeding failed:', error);
+        process.exitCode = 1;
     } finally {
         await prisma.$disconnect();
     }

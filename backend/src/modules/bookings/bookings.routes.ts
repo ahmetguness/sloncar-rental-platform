@@ -8,10 +8,8 @@ import {
     availabilityQuerySchema,
     bookingIdParamSchema,
     carIdParamSchema,
-    lookupBookingSchema,
     bookingCodeParamSchema,
     extendBookingSchema,
-    payBookingSchema,
     createManualBookingSchema,
     updateBookingDatesSchema,
 } from './bookings.validators.js';
@@ -73,13 +71,15 @@ router.post('/', bookingRateLimit, optionalAuthMiddleware, validate(createBookin
  *       200:
  *         description: Rezervasyon detayları
  */
-router.get('/:code', lookupRateLimit, validate(bookingCodeParamSchema, 'params'), bookingsController.getBookingByCode);
+router.get('/:code', lookupRateLimit, optionalAuthMiddleware, validate(bookingCodeParamSchema, 'params'), bookingsController.getBookingByCode);
 
 /**
  * @openapi
  * /api/bookings/{code}/extend:
  *   patch:
  *     tags: [Bookings]
+ *     security:
+ *       - bearerAuth: []
  *     summary: Kiralama süresini uzat
  *     description: Mevcut rezervasyonun teslim tarihini ileriye al
  *     parameters:
@@ -106,65 +106,11 @@ router.get('/:code', lookupRateLimit, validate(bookingCodeParamSchema, 'params')
 router.patch(
     '/:code/extend',
     bookingRateLimit,
+    authMiddleware,
     validate(bookingCodeParamSchema, 'params'),
     validate(extendBookingSchema, 'body'),
     bookingsController.extendBooking
 );
-
-/**
- * @openapi
- * /api/bookings/{code}/pay:
- *   post:
- *     tags: [Bookings]
- *     summary: Ödeme Taklidi
- *     description: Rezervasyon için ödeme simülasyonu
- *     parameters:
- *       - name: code
- *         in: path
- *         required: true
- *         schema:
- *           type: string
- *     requestBody:
- *       content:
- *         application/json:
- *           schema:
- *             type: object
- *             properties:
- *               cardNumber:
- *                 type: string
- *               expiryDate:
- *                 type: string
- *               cvv:
- *                 type: string
- *     responses:
- *       200:
- *         description: Ödeme başarılı
- */
-router.post(
-    '/:code/pay',
-    bookingRateLimit,
-    validate(bookingCodeParamSchema, 'params'),
-    validate(payBookingSchema, 'body'),
-    bookingsController.payBooking
-);
-
-/**
- * @openapi
- * /api/bookings/lookup:
- *   get:
- *     tags: [Bookings]
- *     summary: Telefon ile rezervasyon ara
- *     parameters:
- *       - name: phone
- *         in: query
- *         required: true
- *         schema:
- *           type: string
- *     responses:
- *       200:
- *         description: Bulunan rezervasyonlar
- */
-router.get('/lookup/phone', lookupRateLimit, validate(lookupBookingSchema, 'query'), bookingsController.lookupBooking);
 
 // Car availability router (mounted at /api/cars/:id/availability)
 export const carAvailabilityRouter = Router({ mergeParams: true });

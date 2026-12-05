@@ -1,3 +1,4 @@
+import { getApiErrorResponse } from '../../utils/apiError';
 import { createSlice, createAsyncThunk, createEntityAdapter } from '@reduxjs/toolkit';
 import { adminService } from '../../services/api';
 import type { Booking } from '../../services/types';
@@ -27,12 +28,12 @@ const initialState = bookingsAdapter.getInitialState<BookingsState>({
 
 export const fetchBookings = createAsyncThunk(
     'bookings/fetchAll',
-    async (params: any, { rejectWithValue }) => {
+    async (params: Parameters<typeof adminService.getBookings>[0], { rejectWithValue }) => {
         try {
             const response = await adminService.getBookings(params);
             return response;
-        } catch (err: any) {
-            return rejectWithValue(err.response?.data?.message || 'Rezervasyonlar yüklenemedi');
+        } catch (err) {
+            return rejectWithValue(getApiErrorResponse(err)?.data?.message || 'Rezervasyonlar yüklenemedi');
         }
     }
 );

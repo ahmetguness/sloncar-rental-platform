@@ -1,8 +1,18 @@
 import axios from 'axios';
+
+export function logApiWarning(context: string, error: unknown) {
+    if (axios.isAxiosError(error) && !error.response) {
+        console.warn(`[API unreachable] ${context}: ${error.message}`);
+        return;
+    }
+    const message = error instanceof Error ? error.message : String(error);
+    console.warn(`${context}: ${message}`);
+}
 import type {
     Car,
     AdminCar,
     Booking,
+    PublicBooking,
     CreateBookingRequest,
     AuthResponse,
     PaginatedResponse,
@@ -10,7 +20,9 @@ import type {
     ActionLog,
     User,
     RegisterRequest,
-    MembershipType
+    MembershipType, QueryParams, LoginRequest, BookingSummary, ManualBookingRequest, CarInput,
+    InsuranceInput, UserInsurance, InsuranceGroup, InsuranceClient, CreateUserInput, RevenueAnalytics,
+    FranchiseApplication, BackupHistoryEntry, InsuranceImportResult
 } from './types';
 import { storage } from '../utils/storage';
 import { BRANDS } from '../constants/brands';
@@ -36,17 +48,30 @@ api.interceptors.request.use((config) => {
 // Handle 409 Conflict (Optimistic Locking) errors globally
 api.interceptors.response.use(
     (response) => response,
-    (error) => {
-        if (error.response?.status === 409) {
-            // Alert removed to prevent native popup, handled by UI components
-            // const message = error.response?.data?.message || ...
+    (error: unknown) => {
+        if (typeof window !== 'undefined' && axios.isAxiosError<unknown, unknown>(error) &&
+            error.response?.status === 401 && error.config?.url !== '/auth/login') {
+            const token = storage.getToken();
+            if (token && error.config?.headers.get('Authorization') === `Bearer ${token}`) {
+                storage.clearAuth();
+                const pathname = window.location.pathname;
+                if (pathname.startsWith('/admin/') && pathname !== '/admin/login') {
+                    window.location.replace('/admin/login');
+                } else if (pathname === '/profil') {
+                    window.location.replace('/giris');
+                }
+            }
         }
         return Promise.reject(error);
-    }
+    },
 );
 
+export async function recordSiteVisit(sessionId: string): Promise<void> {
+    await axios.post<void>(`${API_URL}/visits`, { sessionId });
+}
+
 export const carService = {
-    getAll: async (params?: any) => {
+    getAll: async (params?: QueryParams) => {
         const response = await api.get<PaginatedResponse<Car>>('/cars', { params });
         return response.data;
     },
@@ -55,7 +80,7 @@ export const carService = {
         return response.data.data;
     },
     getAvailability: async (id: string, from: string, to: string) => {
-        const response = await api.get<{ data: any }>(`/cars/${id}/availability`, { params: { from, to } });
+        const response = await api.get<{ data: { carId: string; from: string; to: string; calendar: { date: string; status: 'booked' | 'available'; bookingId?: string }[]; ranges: { from: string; to: string; status: 'booked' | 'available'; bookingId?: string }[] } }>(`/cars/${id}/availability`, { params: { from, to } });
         return response.data.data;
     },
     getUsedBrands: async (type?: 'RENTAL' | 'SALE') => {
@@ -86,7 +111,7 @@ export const brandService = {
 
             return [...BRANDS, ...customBrands];
         } catch (error) {
-            console.error('Failed to fetch dynamic brands', error);
+            logApiWarning('Failed to fetch dynamic brands', error);
             return BRANDS;
         }
     }
@@ -101,29 +126,21 @@ export const branchService = {
 
 export const bookingService = {
     create: async (data: CreateBookingRequest) => {
-        const response = await api.post<{ data: { bookingCode: string; booking: Booking } }>('/bookings', data);
+        const response = await api.post<{ data: { bookingCode: string; booking: PublicBooking } }>('/bookings', data);
         return response.data;
     },
     getByCode: async (code: string) => {
-        const response = await api.get<{ success: boolean; data: { booking: Booking; summary: any } }>(`/bookings/${code}`);
-        return response.data.data;
-    },
-    lookupByPhone: async (phone: string) => {
-        const response = await api.get<{ data: Booking[] }>('/bookings/lookup/phone', { params: { phone } });
+        const response = await api.get<{ success: boolean; data: { booking: PublicBooking; summary: BookingSummary } }>(`/bookings/${code}`);
         return response.data.data;
     },
     extend: async (code: string, newDropoffDate: string) => {
-        const response = await api.patch<{ data: { booking: Booking; additionalPrice: number } }>(`/bookings/${code}/extend`, { newDropoffDate });
+        const response = await api.patch<{ data: { booking: PublicBooking; additionalPrice: number } }>(`/bookings/${code}/extend`, { newDropoffDate });
         return response.data.data;
     },
-    pay: async (code: string, cardDetails: any) => {
-        const response = await api.post<{ success: true; message: string; data: any }>(`/bookings/${code}/pay`, cardDetails);
-        return response.data;
-    }
 };
 
 export const adminService = {
-    login: async (credentials: any) => {
+    login: async (credentials: LoginRequest) => {
         const response = await api.post<{ success: boolean; data: AuthResponse }>('/auth/login', credentials);
         if (response.data.data.token) {
             storage.setAuth(
@@ -159,36 +176,40 @@ export const adminService = {
         const response = await api.patch<{ success: true; data: { user: User } }>('/auth/profile', data);
         return response.data;
     },
+    getSiteVisits: async () => {
+        const response = await api.get<{ data: { totalVisits: number; uniqueIps: number } }>('/admin/visits');
+        return response.data.data;
+    },
     getDashboard: async () => {
         const response = await api.get<{ data: DashboardStats }>('/admin/dashboard');
         return response.data.data;
     },
-    getBookings: async (params?: any) => {
+    getBookings: async (params?: QueryParams) => {
         const response = await api.get<PaginatedResponse<Booking>>('/admin/bookings', { params });
         return response.data;
     },
     updateBookingDates: async (id: string, dates: { pickupDate: Date; dropoffDate: Date }) => {
-        const response = await api.patch(`/admin/bookings/${id}/dates`, dates);
+        const response = await api.patch<{ success: boolean; message: string; data: Booking }>(`/admin/bookings/${id}/dates`, dates);
         return response.data;
     },
     cancelBooking: async (id: string) => {
-        const response = await api.patch(`/admin/bookings/${id}/cancel`);
+        const response = await api.patch<{ success: boolean; message: string; data: Booking }>(`/admin/bookings/${id}/cancel`);
         return response.data;
     },
     startBooking: async (id: string) => {
-        const response = await api.patch(`/admin/bookings/${id}/start`);
+        const response = await api.patch<{ success: boolean; message: string; data: Booking }>(`/admin/bookings/${id}/start`);
         return response.data;
     },
     completeBooking: async (id: string) => {
-        const response = await api.patch(`/admin/bookings/${id}/complete`);
+        const response = await api.patch<{ success: boolean; message: string; data: Booking }>(`/admin/bookings/${id}/complete`);
         return response.data;
     },
     markBookingAsPaid: async (id: string) => {
-        const response = await api.patch(`/admin/bookings/${id}/pay`);
+        const response = await api.patch<{ success: boolean; message: string; data: Booking }>(`/admin/bookings/${id}/pay`);
         return response.data;
     },
-    createManualBooking: async (data: any) => {
-        const response = await api.post('/admin/bookings', data);
+    createManualBooking: async (data: ManualBookingRequest) => {
+        const response = await api.post<{ success: boolean; message: string; data: Booking }>('/admin/bookings', data);
         return response.data;
     },
     // Car management
@@ -196,16 +217,16 @@ export const adminService = {
         const response = await api.get<PaginatedResponse<AdminCar>>('/cars/admin', { params });
         return response.data;
     },
-    createCar: async (data: any) => {
+    createCar: async (data: CarInput) => {
         const response = await api.post<{ data: AdminCar }>('/cars', data);
         return response.data.data;
     },
-    updateCar: async (id: string, data: any) => {
+    updateCar: async (id: string, data: Partial<CarInput>) => {
         const response = await api.patch<{ data: AdminCar }>(`/cars/${id}`, data);
         return response.data.data;
     },
     deleteCar: async (id: string) => {
-        const response = await api.delete(`/cars/${id}`);
+        const response = await api.delete<{ success: boolean; message: string }>(`/cars/${id}`);
         return response.data;
     },
     // Branches
@@ -214,90 +235,90 @@ export const adminService = {
         return response.data.data;
     },
     // Insurance
-    getInsurances: async (params?: any) => {
-        const response = await api.get<{ success: boolean; data: any[]; pagination: any }>('/admin/insurances', { params });
+    getInsurances: async (params?: QueryParams) => {
+        const response = await api.get<{ success: boolean; data: InsuranceGroup[]; pagination: PaginatedResponse<InsuranceGroup>['pagination'] }>('/admin/insurances', { params });
         return response.data;
     },
     getInsuranceStats: async () => {
         const response = await api.get<{ success: boolean; data: { branch: string; count: number; revenue: number }[] }>('/admin/insurances/stats');
         return response.data;
     },
-    createInsurance: async (data: any) => {
-        const response = await api.post<{ success: boolean; data: any }>('/admin/insurances', data);
+    createInsurance: async (data: InsuranceInput) => {
+        const response = await api.post<{ success: boolean; data: UserInsurance }>('/admin/insurances', data);
         return response.data.data;
     },
-    updateInsurance: async (id: string, data: any) => {
-        const response = await api.put<{ success: boolean; data: any }>(`/admin/insurances/${id}`, data);
+    updateInsurance: async (id: string, data: Partial<InsuranceInput>) => {
+        const response = await api.put<{ success: boolean; data: UserInsurance }>(`/admin/insurances/${id}`, data);
         return response.data.data;
     },
     deleteInsurance: async (id: string) => {
-        const response = await api.delete(`/admin/insurances/${id}`);
+        const response = await api.delete<{ success: boolean; message: string }>(`/admin/insurances/${id}`);
         return response.data;
     },
     renewInsurance: async (id: string, startDate?: string) => {
-        const response = await api.post(`/admin/insurances/${id}/renew`, { startDate });
+        const response = await api.post<UserInsurance>(`/admin/insurances/${id}/renew`, { startDate });
         return response.data;
     },
     exportInsurances: async () => {
-        return api.get('/admin/insurances/export', {
+        return api.get<Blob>('/admin/insurances/export', {
             responseType: 'blob',
         });
     },
     importInsurances: async (data: FormData) => {
-        const response = await api.post('/admin/insurances/import', data, {
+        const response = await api.post<{ success: boolean; message: string; data: InsuranceImportResult }>('/admin/insurances/import', data, {
             headers: { 'Content-Type': 'multipart/form-data' },
         });
         return response.data;
     },
     searchClients: async (query: string) => {
-        const response = await api.get<{ success: boolean; data: any[] }>('/admin/insurances/clients/search', { params: { query } });
+        const response = await api.get<{ success: boolean; data: InsuranceClient[] }>('/admin/insurances/clients/search', { params: { query } });
         return response.data.data;
     },
     // Users
     getUsers: async (params?: { page?: number; limit?: number; search?: string; membershipType?: MembershipType; role?: string }) => {
-        const response = await api.get<{ success: boolean; data: any[]; pagination: any }>('/admin/users', { params });
+        const response = await api.get<{ success: boolean; data: User[]; pagination: PaginatedResponse<User>['pagination'] }>('/admin/users', { params });
         return response.data;
     },
-    createUser: async (data: any) => {
-        const response = await api.post<{ success: boolean; data: any }>('/admin/users', data);
+    createUser: async (data: CreateUserInput) => {
+        const response = await api.post<{ success: boolean; data: User }>('/admin/users', data);
         return response.data.data;
     },
     deleteUser: async (id: string) => {
         const response = await api.delete<{ success: boolean; message: string }>(`/admin/users/${id}`);
         return response.data;
     },
-    updateUser: async (id: string, data: { role?: 'ADMIN' | 'STAFF'; membershipType?: MembershipType }) => {
-        const response = await api.patch<{ success: boolean; data: any; message: string }>(`/admin/users/${id}`, data);
+    updateUser: async (id: string, data: { role?: User['role']; membershipType?: MembershipType }) => {
+        const response = await api.patch<{ success: boolean; data: User; message: string }>(`/admin/users/${id}`, data);
         return response.data;
     },
     // Revenue Analytics
     getRevenueAnalytics: async (year?: number) => {
         const params = year ? { year } : {};
-        const response = await api.get<{ success: boolean; data: any }>('/admin/revenue', { params });
+        const response = await api.get<{ success: boolean; data: RevenueAnalytics }>('/admin/revenue', { params });
         return response.data.data;
     },
     // Franchise Applications
-    getFranchiseApplications: async (params?: any) => {
-        const response = await api.get<{ success: boolean; data: any[]; pagination: any }>('/admin/franchise-applications', { params });
+    getFranchiseApplications: async (params?: QueryParams) => {
+        const response = await api.get<{ success: boolean; data: FranchiseApplication[]; pagination: PaginatedResponse<FranchiseApplication>['pagination'] }>('/admin/franchise-applications', { params });
         return response.data;
     },
     getFranchiseApplicationById: async (id: string) => {
-        const response = await api.get<{ success: boolean; data: any }>(`/admin/franchise-applications/${id}`);
+        const response = await api.get<{ success: boolean; data: FranchiseApplication }>(`/admin/franchise-applications/${id}`);
         return response.data.data;
     },
     updateFranchiseStatus: async (id: string, status: string, adminNote?: string) => {
-        const response = await api.patch<{ success: boolean; data: any }>(`/admin/franchise-applications/${id}/status`, { status, adminNote });
+        const response = await api.patch<{ success: boolean; data: FranchiseApplication }>(`/admin/franchise-applications/${id}/status`, { status, adminNote });
         return response.data.data;
     },
     markNotificationRead: async (id: string, type: 'booking' | 'franchise' | 'insurance') => {
-        const response = await api.post('/admin/notifications/mark-read', { id, type });
+        const response = await api.post<{ success: boolean }>('/admin/notifications/mark-read', { id, type });
         return response.data;
     },
     markAllNotificationsRead: async () => {
-        const response = await api.post('/admin/notifications/mark-all-read');
+        const response = await api.post<{ success: boolean }>('/admin/notifications/mark-all-read');
         return response.data;
     },
-    getAuditLogs: async (params?: any) => {
+    getAuditLogs: async (params?: QueryParams) => {
         const response = await api.get<PaginatedResponse<ActionLog>>('/admin/audit-logs', { params });
         return response.data;
     },
@@ -307,7 +328,7 @@ export const adminService = {
         return response.data;
     },
     getBackupHistory: async () => {
-        const response = await api.get<{ success: boolean; data: any[] }>('/admin/backup/history');
+        const response = await api.get<{ success: boolean; data: BackupHistoryEntry[] }>('/admin/backup/history');
         return response.data;
     },
     sendBulkEmail: async (data: { subject: string; body: string; targets: string[] }) => {
@@ -315,7 +336,7 @@ export const adminService = {
         return response.data;
     },
     getMemberBookings: async (userId: string) => {
-        const response = await api.get<{ success: boolean; data: any[]; user: any }>(`/admin/users/${userId}/bookings`);
+        const response = await api.get<{ success: boolean; data: Booking[]; user: Pick<User, 'id' | 'name' | 'email' | 'phone'> }>(`/admin/users/${userId}/bookings`);
         return response.data;
     }
 };

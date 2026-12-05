@@ -1,4 +1,6 @@
 "use client";
+import { getApiErrorResponse } from '../../utils/apiError';
+import type { AdminCar } from '../../services/types';
 import React, { useState } from 'react';
 import { adminService } from '../../services/api';
 import { useToast } from '../ui/Toast';
@@ -22,8 +24,8 @@ const ManualBookingModal: React.FC<ManualBookingModalProps> = ({ isOpen, onClose
     const [step, setStep] = useState(1);
     const [loading, setLoading] = useState(false);
     const [dates, setDates] = useState<{ pickup: Date | null; dropoff: Date | null }>({ pickup: null, dropoff: null });
-    const [availableCars, setAvailableCars] = useState<any[]>([]);
-    const [selectedCar, setSelectedCar] = useState<any>(null);
+    const [availableCars, setAvailableCars] = useState<AdminCar[]>([]);
+    const [selectedCar, setSelectedCar] = useState<AdminCar | null>(null);
     const [customerType, setCustomerType] = useState<'INDIVIDUAL' | 'CORPORATE'>('INDIVIDUAL');
     const [customer, setCustomer] = useState({
         name: '',
@@ -81,9 +83,9 @@ const ManualBookingModal: React.FC<ManualBookingModalProps> = ({ isOpen, onClose
     const handleSubmit = async () => {
         setLoading(true);
         try {
-            if (!dates.pickup || !dates.dropoff) return;
+            if (!selectedCar || !dates.pickup || !dates.dropoff) return;
 
-            const payload: any = {
+            const payload: Parameters<typeof adminService.createManualBooking>[0] = {
                 carId: selectedCar.id,
                 customerName: customer.name,
                 customerSurname: customer.surname,
@@ -134,8 +136,8 @@ const ManualBookingModal: React.FC<ManualBookingModalProps> = ({ isOpen, onClose
                 licenseIssuedPlace: '', licenseIssuedDate: '', licenseClass: '',
                 isForeignLicense: false, address: '', notes: ''
             });
-        } catch (err: any) {
-            const errorData = err.response?.data?.error;
+        } catch (err) {
+            const errorData = getApiErrorResponse(err)?.data?.error;
             let errorMessage = errorData?.message || 'Rezervasyon oluşturulamadı';
 
             if (errorData?.code === 'VALIDATION_ERROR' && errorData?.details?.[0]) {
@@ -485,7 +487,7 @@ const ManualBookingModal: React.FC<ManualBookingModalProps> = ({ isOpen, onClose
                                                 <span className="text-xs text-gray-500 uppercase tracking-widest">Ödenecek Tutar</span>
                                                 <div className="text-3xl font-black text-gray-900">
                                                     {dates.pickup && dates.dropoff && selectedCar
-                                                        ? (selectedCar.dailyPrice * Math.ceil((dates.dropoff.getTime() - dates.pickup.getTime()) / (1000 * 60 * 60 * 24))).toLocaleString()
+                                                        ? (Number(selectedCar.dailyPrice) * Math.ceil((dates.dropoff.getTime() - dates.pickup.getTime()) / (1000 * 60 * 60 * 24))).toLocaleString()
                                                         : 0} <span className="text-lg text-primary-500">₺</span>
                                                 </div>
                                             </div>

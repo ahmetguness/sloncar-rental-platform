@@ -15,6 +15,7 @@ export const getBrandLogo = (brandName: string): string => {
         return name.includes(normalized) || normalized.includes(name);
     });
 
-    return brand ? (brand.logoUrl?.src || brand.logoUrl || '') : '';
+    if (!brand) return '';
+    return typeof brand.logoUrl === 'string' ? brand.logoUrl : brand.logoUrl.src;
 };
 

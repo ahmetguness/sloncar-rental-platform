@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
 
 // Mock Upload Service
 vi.mock('../src/modules/upload/upload.service.js', () => ({
@@ -9,8 +9,8 @@ vi.mock('../src/modules/upload/upload.service.js', () => ({
 }));
 
 describe('Upload Module', () => {
-    const adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
-    const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+    const adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+    const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -19,7 +19,7 @@ describe('Upload Module', () => {
     describe('POST /api/upload', () => {
         it('should upload an image successfully for admin', async () => {
             const uploadService = await import('../src/modules/upload/upload.service.js');
-            (uploadService.uploadImage as any).mockResolvedValue('https://cloudinary.com/test.jpg');
+            vi.mocked(uploadService.uploadImage, { partial: true }).mockResolvedValue('https://cloudinary.com/test.jpg');
 
             const res = await request(app)
                 .post('/api/upload')

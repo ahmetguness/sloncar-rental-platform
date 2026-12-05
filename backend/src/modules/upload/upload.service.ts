@@ -31,6 +31,6 @@ export const uploadImage = async (filePath: string): Promise<string> => {
             fs.unlinkSync(filePath);
         }
         Logger.error('Cloudinary Upload Error:', error);
-        throw ApiError.internal(`Image upload failed: ${(error as any).message || error}`);
+        throw ApiError.internal(`Image upload failed: ${error instanceof Error ? error.message : String(error)}`);
     }
 };

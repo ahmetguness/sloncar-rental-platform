@@ -91,7 +91,7 @@ export const insuranceController = {
                 return;
             }
 
-            const result = await insuranceService.importInsurances(req.file.buffer);
+            const result = await insuranceService.importInsurances(Uint8Array.from(req.file.buffer).buffer);
 
             auditService.logAction(
                 req.user?.userId,
@@ -125,10 +125,10 @@ export const insuranceController = {
     renew: async (req: Request, res: Response) => {
         try {
             const { startDate } = req.body;
-            const result = await (insuranceService as any).renewInsurance(req.params.id as string, startDate);
+            const result = await insuranceService.renewInsurance(req.params.id as string, startDate);
             res.json(result);
-        } catch (error: any) {
-            res.status(500).json({ message: error.message });
+        } catch (error) {
+            res.status(500).json({ message: (error instanceof Error ? error.message : String(error)) });
         }
     },
     getInsuranceStats: async (req: Request, res: Response, next: NextFunction) => {

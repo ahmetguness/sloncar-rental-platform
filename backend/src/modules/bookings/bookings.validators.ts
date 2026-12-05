@@ -35,7 +35,7 @@ const baseBookingSchemaObject = z.object({
 
 // Customer booking schema - no auth required
 export const createBookingSchema = baseBookingSchemaObject.extend({
-    kvkkAccepted: z.literal(true, { errorMap: () => ({ message: 'KVKK ve Açık Rıza Metni\'ni onaylamanız gerekmektedir' }) }),
+    kvkkAccepted: z.literal(true, { error: 'KVKK ve Açık Rıza Metni\'ni onaylamanız gerekmektedir' }),
 }).refine(
     (data) => data.dropoffDate >= data.pickupDate,
     { message: 'Teslim tarihi alış tarihinden önce olamaz', path: ['dropoffDate'] }
@@ -54,7 +54,7 @@ export const createManualBookingSchema = baseBookingSchemaObject.extend({
 
 // Lookup booking by code
 export const bookingCodeSchema = z.object({
-    code: z.string().min(8, 'Geçersiz rezervasyon kodu').max(12),
+    code: z.string().min(8, 'Geçersiz rezervasyon kodu').max(20),
 });
 
 // Extend booking
@@ -65,14 +65,6 @@ export const extendBookingSchema = z.object({
     { message: 'Yeni teslim tarihi gelecekte olmalı', path: ['newDropoffDate'] }
 );
 
-// Payment schema
-export const payBookingSchema = z.object({
-    // In a real app we'd need card info, for now we just simulate it
-    cardNumber: z.string().min(16, 'Geçersiz kart numarası').optional(),
-    expiryDate: z.string().regex(/^\d{2}\/\d{2}$/, 'AA/YY formatında olmalı').optional(),
-    cvv: z.string().min(3).max(4).optional(),
-});
-
 // Update booking dates
 export const updateBookingDatesSchema = z.object({
     pickupDate: z.coerce.date(),
@@ -81,11 +73,6 @@ export const updateBookingDatesSchema = z.object({
     (data) => data.dropoffDate > data.pickupDate,
     { message: 'Teslim tarihi alış tarihinden sonra olmalı', path: ['dropoffDate'] }
 );
-
-// Lookup by phone
-export const lookupBookingSchema = z.object({
-    phone: z.string().min(7, 'Telefon numarası gerekli'),
-});
 
 // Admin query schema
 export const bookingQuerySchema = z.object({
@@ -119,7 +106,7 @@ export const carIdParamSchema = z.object({
 });
 
 export const bookingCodeParamSchema = z.object({
-    code: z.string().min(8).max(12),
+    code: z.string().min(8).max(20),
 });
 
 // Types
@@ -128,6 +115,4 @@ export type CreateManualBookingInput = z.infer<typeof createManualBookingSchema>
 export type BookingQueryInput = z.infer<typeof bookingQuerySchema>;
 export type AvailabilityQueryInput = z.infer<typeof availabilityQuerySchema>;
 export type ExtendBookingInput = z.infer<typeof extendBookingSchema>;
-export type PayBookingInput = z.infer<typeof payBookingSchema>;
-export type LookupBookingInput = z.infer<typeof lookupBookingSchema>;
 export type UpdateBookingDatesInput = z.infer<typeof updateBookingDatesSchema>;

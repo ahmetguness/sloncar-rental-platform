@@ -9,6 +9,30 @@ import {
     UpdateBookingDatesInput,
 } from './bookings.validators.js';
 
+import type { BookingWithRelations } from './bookings.types.js';
+
+function publicBooking(booking: BookingWithRelations) {
+    const { car } = booking;
+    return {
+        bookingCode: booking.bookingCode,
+        pickupDate: booking.pickupDate,
+        dropoffDate: booking.dropoffDate,
+        createdAt: booking.createdAt,
+        totalPrice: booking.totalPrice,
+        status: booking.status,
+        paymentStatus: booking.paymentStatus,
+        car: car ? {
+            brand: car.brand,
+            model: car.model,
+            brandLogo: car.brandLogo,
+            images: car.images,
+            fuel: car.fuel,
+            transmission: car.transmission,
+            color: car.color,
+        } : null,
+    };
+}
+
 // PUBLIC - Create booking and get booking code
 export async function createBooking(
     req: Request,
@@ -17,13 +41,14 @@ export async function createBooking(
 ): Promise<void> {
     try {
         const booking = await bookingsService.createBooking(req.body as CreateBookingInput, req.user?.userId);
+        res.set('Cache-Control', 'private, no-store');
         res.status(201).json({
             success: true,
             message: 'Rezervasyonunuz başarıyla oluşturuldu!',
             data: {
                 bookingCode: booking.bookingCode,
                 message: `Rezervasyon kodunuz: ${booking.bookingCode}. Bu kodu saklayın!`,
-                booking,
+                booking: publicBooking(booking),
             },
         });
     } catch (error) {
@@ -41,6 +66,8 @@ export async function getBookingByCode(
         const code = (req.params.code || req.query.code) as string;
         const booking = await bookingsService.getBookingByCode(code);
 
+        res.set('Cache-Control', 'private, no-store');
+
         // Calculate days remaining
         const now = new Date();
         const daysUntilPickup = Math.ceil((booking.pickupDate.getTime() - now.getTime()) / (1000 * 60 * 60 * 24));
@@ -50,12 +77,13 @@ export async function getBookingByCode(
         res.json({
             success: true,
             data: {
-                booking,
+                booking: publicBooking(booking),
                 summary: {
                     totalDays,
                     daysUntilPickup: daysUntilPickup > 0 ? daysUntilPickup : 0,
                     daysUntilDropoff: daysUntilDropoff > 0 ? daysUntilDropoff : 0,
-                    canExtend: booking.status === 'RESERVED' || booking.status === 'ACTIVE',
+                    canExtend: req.user?.userId === booking.userId && Boolean(booking.userId) &&
+                        (booking.status === 'RESERVED' || booking.status === 'ACTIVE'),
                     isExtended: !!booking.originalDropoffDate,
                     isPaid: booking.paymentStatus === 'PAID',
                 },
@@ -66,7 +94,7 @@ export async function getBookingByCode(
     }
 }
 
-// PUBLIC - Extend booking
+// Extend a booking owned by the authenticated customer.
 export async function extendBooking(
     req: Request,
     res: Response,
@@ -74,43 +102,17 @@ export async function extendBooking(
 ): Promise<void> {
     try {
         const code = req.params.code as string;
-        const result = await bookingsService.extendBooking(code, req.body as ExtendBookingInput);
+        const result = await bookingsService.extendBooking(code, req.user!.userId, req.body as ExtendBookingInput);
 
+        res.set('Cache-Control', 'private, no-store');
         res.json({
             success: true,
             message: 'Rezervasyonunuz uzatıldı!',
             data: {
-                booking: result,
+                booking: publicBooking(result),
                 additionalPrice: result.additionalPrice,
                 message: `Ek ödeme tutarı: ${result.additionalPrice} TL`,
             },
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
-// PUBLIC - Simulate Payment
-export async function payBooking(
-    req: Request,
-    res: Response,
-    next: NextFunction
-): Promise<void> {
-    try {
-        const code = req.params.code as string;
-        // In real world, we'd process amount from booking details 
-        // For simulation, we just mark it as paid
-        const booking = await bookingsService.getBookingByCode(code);
-        const result = await bookingsService.payBooking(code, Number(booking.totalPrice));
-
-        res.json({
-            success: true,
-            message: 'Ödeme başarıyla alındı!',
-            data: {
-                paymentRef: result.paymentRef,
-                paidAt: result.paidAt,
-                booking: result,
-            }
         });
     } catch (error) {
         next(error);
@@ -131,24 +133,6 @@ export async function getAvailability(
         res.json({
             success: true,
             data: availability,
-        });
-    } catch (error) {
-        next(error);
-    }
-}
-
-// PUBLIC - Lookup booking by phone
-export async function lookupBooking(
-    req: Request,
-    res: Response,
-    next: NextFunction
-): Promise<void> {
-    try {
-        const phone = req.query.phone as string;
-        const result = await bookingsService.lookupBookingsByPhone(phone);
-        res.json({
-            success: true,
-            data: result,
         });
     } catch (error) {
         next(error);

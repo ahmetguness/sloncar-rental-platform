@@ -3,7 +3,13 @@ import path from 'path';
 import { whatsAppService } from './whatsapp.js';
 import prisma from './prisma.js';
 import { Logger } from './logger.js';
-import { sendBookingConfirmationToCustomer, sendBookingAlertToAdmin, sendPaymentConfirmationToCustomer, sendBookingCancelledToCustomer } from './mail.js';
+import {
+    sendBookingConfirmationToCustomer,
+    sendBookingAlertToAdmin,
+    sendPaymentConfirmationToCustomer,
+    sendBookingCancelledToCustomer,
+    type BookingMailPayload,
+} from './mail.js';
 
 // Log directory
 const LOG_DIR = path.join(process.cwd(), 'logs');
@@ -33,7 +39,7 @@ class NotificationService {
         }
     }
 
-    async sendBookingConfirmation(booking: any): Promise<void> {
+    async sendBookingConfirmation(booking: BookingMailPayload): Promise<void> {
         // 1. Send Email to Customer
         sendBookingConfirmationToCustomer(booking).catch(err => Logger.error('[Notification] Customer email failed:', err));
 
@@ -61,7 +67,7 @@ class NotificationService {
 
         // 4. Send SMS (Mocked)
         await this.logNotification('SMS', {
-            to: booking.customerPhone,
+            to: booking.customerPhone ?? '',
             subject: 'Rezervasyon',
             body: `Rent-a-Car: Araciniz ayrildi. Kod: ${booking.bookingCode}. Detaylar icin linke tiklayin.`,
         });
@@ -82,10 +88,10 @@ class NotificationService {
         ];
 
         Logger.info(`[Notification] Sending 'booking_confirmation' template to Customer: ${booking.customerPhone}`);
-        const templateSent = await whatsAppService.sendTemplateMessage(booking.customerPhone, 'booking_confirmation', 'tr', components);
+        const templateSent = await whatsAppService.sendTemplateMessage(booking.customerPhone ?? '', 'booking_confirmation', 'tr', components);
 
         await this.logNotification('WHATSAPP', {
-            to: booking.customerPhone,
+            to: booking.customerPhone ?? '',
             subject: `Rezervasyon Onayı (${templateSent ? 'SENT' : 'FAILED'})`,
             body: `Template: booking_confirmation | Params: ${JSON.stringify(components)}`
         });
@@ -117,7 +123,7 @@ class NotificationService {
                             parameters: [
                                 { type: 'text', text: booking.bookingCode },        // {{1}} Code
                                 { type: 'text', text: `${booking.customerName} ${booking.customerSurname}` }, // {{2}} Name
-                                { type: 'text', text: booking.customerPhone },      // {{3}} Phone
+                                { type: 'text', text: booking.customerPhone ?? '' },      // {{3}} Phone
                                 { type: 'text', text: `${booking.car?.brand} ${booking.car?.model}` }, // {{4}} Car
                                 { type: 'text', text: `${new Date(booking.pickupDate).toLocaleDateString('tr-TR')} - ${new Date(booking.dropoffDate).toLocaleDateString('tr-TR')}` }, // {{5}} Dates
                                 { type: 'text', text: `${booking.totalPrice} TL` }  // {{6}} Price
@@ -147,7 +153,7 @@ class NotificationService {
         }
     }
 
-    async sendPaymentReceipt(booking: any, amount: number): Promise<void> {
+    async sendPaymentReceipt(booking: BookingMailPayload, amount: number): Promise<void> {
         // 1. Send payment confirmation email to customer
         sendPaymentConfirmationToCustomer(booking).catch(err => Logger.error('[Notification] Payment confirmation email failed:', err));
 
@@ -159,7 +165,7 @@ class NotificationService {
         });
     }
 
-    async sendExtensionConfirmation(booking: any, additionalPrice: number): Promise<void> {
+    async sendExtensionConfirmation(booking: BookingMailPayload, additionalPrice: number): Promise<void> {
         await this.logNotification('EMAIL', {
             to: booking.customerEmail || 'no-email',
             subject: `Süre Uzatma Onayı - ${booking.bookingCode}`,
@@ -167,7 +173,7 @@ class NotificationService {
         });
     }
 
-    async sendBookingCancellation(booking: any, reason?: string): Promise<void> {
+    async sendBookingCancellation(booking: BookingMailPayload, reason?: string): Promise<void> {
         // 1. Send cancellation email to customer
         if (booking.customerEmail) {
             sendBookingCancelledToCustomer(booking, reason).catch(err => Logger.error('[Notification] Cancellation email failed:', err));

@@ -51,8 +51,8 @@ async function runTest() {
         fs.writeFileSync(outPath, exportRes.data);
         console.log('Exported file saved to:', outPath);
 
-    } catch (err: any) {
-        console.error('Test failed:', err.response?.data || err.message);
+    } catch (err) {
+        console.error('Test failed:', (axios.isAxiosError<unknown, unknown>(err) && err.response?.data) || (err instanceof Error ? err.message : String(err)));
     }
 }
 

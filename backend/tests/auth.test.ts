@@ -2,11 +2,12 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
+import { verifyToken } from '../src/lib/jwt.js';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -20,6 +21,8 @@ vi.mock('@prisma/client', async (importOriginal) => {
 vi.mock('../src/lib/prisma.js', () => {
     const mockUser = {
         findUnique: vi.fn(),
+        findFirst: vi.fn(),
+        updateMany: vi.fn(),
         create: vi.fn(),
         update: vi.fn(),
     };
@@ -56,8 +59,8 @@ describe('Auth Module', () => {
                 kvkkAccepted: true,
             };
 
-            (prisma.user.findUnique as any).mockResolvedValue(null);
-            (prisma.user.create as any).mockResolvedValue({
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(null);
+            vi.mocked(prisma.user.create, { partial: true }).mockResolvedValue({
                 id: 'user-123',
                 ...userData,
                 role: 'USER',
@@ -74,7 +77,7 @@ describe('Auth Module', () => {
         });
 
         it('should return 409 if user already exists', async () => {
-            (prisma.user.findUnique as any).mockResolvedValue({ id: 'existing' });
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue({ id: 'existing' });
 
             const res = await request(app)
                 .post('/api/auth/register')
@@ -133,12 +136,13 @@ describe('Auth Module', () => {
             const bcrypt = await import('bcryptjs');
             const hashedPassword = await bcrypt.default.hash(loginData.password, 1);
 
-            (prisma.user.findUnique as any).mockResolvedValue({
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue({
                 id: 'user-123',
                 email: loginData.email,
                 name: 'Test User',
                 role: 'USER',
                 passwordHash: hashedPassword,
+                sessionVersion: 3,
                 isEmailVerified: true,
             });
 
@@ -149,11 +153,11 @@ describe('Auth Module', () => {
             expect(res.status).toBe(200);
             expect(res.body.success).toBe(true);
             expect(res.body.data.user.email).toBe(loginData.email);
-            expect(res.body.data.token).toBeDefined();
+            expect(verifyToken(res.body.data.token).sessionVersion).toBe(3);
         });
 
         it('should return 401 with incorrect password', async () => {
-            (prisma.user.findUnique as any).mockResolvedValue({
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue({
                 id: 'user-123',
                 email: 'test@example.com',
                 passwordHash: 'different_hash',
@@ -170,7 +174,7 @@ describe('Auth Module', () => {
         });
 
         it('should return 401 if user not found', async () => {
-            (prisma.user.findUnique as any).mockResolvedValue(null);
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(null);
 
             const res = await request(app)
                 .post('/api/auth/login')
@@ -180,6 +184,29 @@ describe('Auth Module', () => {
                 });
 
             expect(res.status).toBe(401);
+        });
+    });
+
+    it('consumes a reset token and invalidates sessions in one update', async () => {
+        vi.mocked(prisma.user.findFirst, { partial: true }).mockResolvedValue({
+            id: 'user-123', role: 'USER', membershipType: 'INDIVIDUAL',
+        });
+        vi.mocked(prisma.user.updateMany)
+            .mockResolvedValueOnce({ count: 1 })
+            .mockResolvedValueOnce({ count: 0 });
+
+        const reset = { token: 'test-reset-token', newPassword: 'NewPassword123!' };
+        await request(app).post('/api/auth/reset-password').send(reset).expect(200);
+        await request(app).post('/api/auth/reset-password').send(reset).expect(400);
+
+        expect(prisma.user.updateMany).toHaveBeenCalledWith({
+            where: { id: 'user-123', resetPasswordToken: expect.any(String), resetPasswordExpires: { gt: expect.any(Date) } },
+            data: {
+                passwordHash: expect.any(String),
+                sessionVersion: { increment: 1 },
+                resetPasswordToken: null,
+                resetPasswordExpires: null,
+            },
         });
     });
 
@@ -197,9 +224,9 @@ describe('Auth Module', () => {
                 role: 'USER',
             };
 
-            const token = signToken({ userId: user.id, email: user.email, role: 'USER' });
+            const token = issueTestToken({ userId: user.id, email: user.email, role: 'USER' });
 
-            (prisma.user.findUnique as any).mockResolvedValue(user);
+            vi.mocked(prisma.user.findUnique, { partial: true }).mockResolvedValue(user);
 
             const res = await request(app)
                 .get('/api/auth/profile')

@@ -1,3 +1,4 @@
+import { randomInt } from 'node:crypto';
 import { Prisma, BookingStatus, PaymentStatus } from '@prisma/client';
 import prisma from '../../lib/prisma.js';
 import { ApiError } from '../../middlewares/errorHandler.js';
@@ -8,12 +9,12 @@ import { notificationService } from '../../lib/notification.js';
 import { formatDate, getDateRange, normalizeDate, calculateTotalPrice, calculateDays } from '../../utils/date.utils.js';
 import { checkBookingOverlap } from './booking.validation.service.js';
 
-// Generate unique booking code like RNT-ABC123
+// Use 80 bits of randomness for new booking codes.
 function generateBookingCode(): string {
     const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // Exclude confusing chars (0,O,1,I)
     let code = '';
-    for (let i = 0; i < 6; i++) {
-        code += chars.charAt(Math.floor(Math.random() * chars.length));
+    for (let i = 0; i < 16; i++) {
+        code += chars.charAt(randomInt(chars.length));
     }
     return `RNT-${code}`;
 }
@@ -253,65 +254,18 @@ export async function getBookingByCode(
         throw ApiError.notFound('Rezervasyon bulunamadı. Kodu kontrol edin.');
     }
 
-    const processedBooking = await checkAndExpireBooking(booking as BookingWithRelations);
-
-    // AGGRESSIVE PII MASKING
-    if (processedBooking.customerTC) {
-        processedBooking.customerTC = processedBooking.customerTC.replace(/./g, (char, index, str) => index < str.length - 2 ? '*' : char);
-    }
-    if (processedBooking.customerDriverLicense) {
-        processedBooking.customerDriverLicense = '******';
-    }
-    if (processedBooking.customerCompanyTitle) {
-        processedBooking.customerCompanyTitle = processedBooking.customerCompanyTitle.charAt(0) + '***';
-    }
-    if (processedBooking.customerIdentitySerial) {
-        processedBooking.customerIdentitySerial = '******';
-    }
-    if (processedBooking.customerAddress) {
-        processedBooking.customerAddress = '******';
-    }
-    if (processedBooking.customerBirthPlace) {
-        processedBooking.customerBirthPlace = '***';
-    }
-    if (processedBooking.customerLicenseIssuedPlace) {
-        processedBooking.customerLicenseIssuedPlace = '***';
-    }
-    processedBooking.customerBirthDate = null;
-    processedBooking.customerLicenseIssuedDate = null;
-
-    // Mask personal details
-    if (processedBooking.customerName) {
-        processedBooking.customerName = processedBooking.customerName.charAt(0) + '***';
-    }
-    if (processedBooking.customerSurname) {
-        processedBooking.customerSurname = processedBooking.customerSurname.charAt(0) + '***';
-    }
-    if (processedBooking.customerEmail && processedBooking.customerEmail.includes('@')) {
-        const parts = processedBooking.customerEmail.split('@');
-        const user = parts[0];
-        const domain = parts[1];
-        if (user && domain) {
-            processedBooking.customerEmail = user.charAt(0) + '***@' + domain;
-        }
-    }
-
-    if (processedBooking.customerPhone) {
-        processedBooking.customerPhone = '***' + processedBooking.customerPhone.slice(-4);
-    }
-
-    return processedBooking;
+    return checkAndExpireBooking(booking);
 }
 
-
-// PUBLIC - Extend booking (customer self-service)
+// Extend a booking linked to the authenticated customer. (customer self-service)
 export async function extendBooking(
     bookingCode: string,
+    userId: string,
     input: ExtendBookingInput
 ): Promise<BookingWithRelations & { additionalPrice: number }> {
     const result = await prisma.$transaction(async (tx) => {
         const booking = await tx.booking.findUnique({
-            where: { bookingCode: bookingCode.toUpperCase() },
+            where: { bookingCode: bookingCode.toUpperCase(), userId },
             include: {
                 car: { include: { branch: true } },
                 pickupBranch: true,
@@ -376,62 +330,6 @@ export async function extendBooking(
     notificationService.sendExtensionConfirmation(result.updatedBooking, result.additionalPrice).catch(err => console.error('Notification failed', err));
 
     return { ...result.updatedBooking, additionalPrice: result.additionalPrice } as BookingWithRelations & { additionalPrice: number };
-}
-
-// PUBLIC - Simulate Payment
-export async function payBooking(
-    bookingCode: string,
-    amount: number
-): Promise<BookingWithRelations> {
-    let booking = await prisma.booking.findUnique({
-        where: { bookingCode: bookingCode.toUpperCase() },
-        include: {
-            car: true, // Needed for notification name resolution if required
-            pickupBranch: true,
-            dropoffBranch: true,
-        }
-    });
-
-    if (!booking) {
-        throw ApiError.notFound('Rezervasyon bulunamadı.');
-    }
-
-    // CHECK EXPIRATION
-    booking = await checkAndExpireBooking(booking as BookingWithRelations);
-
-    if (booking.status === BookingStatus.CANCELLED) {
-        throw ApiError.badRequest('Rezervasyon süresi dolduğu için iptal edilmiştir.');
-    }
-
-    if (booking.paymentStatus === PaymentStatus.PAID) {
-        throw ApiError.badRequest('Bu rezervasyon zaten ödenmiş.');
-    }
-
-
-
-    // Simulate payment processing
-    const paymentRef = `PAY-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
-
-    const updatedBooking = await prisma.booking.update({
-        where: { id: booking.id },
-        data: {
-            paymentStatus: PaymentStatus.PAID,
-            paymentProvider: 'SIMULATED_BANK',
-            paymentRef: paymentRef,
-            paidAt: new Date(),
-            adminRead: false, // Reset read status so it shows up as a new notification
-        },
-        include: {
-            car: { include: { branch: true } },
-            pickupBranch: true,
-            dropoffBranch: true,
-        },
-    });
-
-    // Send async Notification
-    notificationService.sendPaymentReceipt(updatedBooking, amount).catch(err => console.error('Notification failed', err));
-
-    return updatedBooking as BookingWithRelations;
 }
 
 // ADMIN - Mark as Paid manually
@@ -597,36 +495,6 @@ export async function getAvailability(
         ranges,
     };
 }
-
-// PUBLIC - Lookup bookings by phone (for customers)
-// PUBLIC - Lookup bookings by phone (for customers) with PII protection
-export async function lookupBookingsByPhone(
-    phone: string
-): Promise<Partial<BookingWithRelations>[]> {
-    const bookings = await prisma.booking.findMany({
-        where: {
-            customerPhone: phone, // EXACT MATCH ONLY
-        },
-        select: {
-            bookingCode: true,
-            pickupDate: true,
-            dropoffDate: true,
-            status: true,
-            totalPrice: true,
-            paymentStatus: true,
-            car: {
-                include: { branch: true }
-            },
-            pickupBranch: true,
-            dropoffBranch: true,
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 5, // Limit to 5
-    });
-
-    return bookings as unknown as Partial<BookingWithRelations>[];
-}
-
 
 // ADMIN - Cancel booking
 export async function cancelBooking(

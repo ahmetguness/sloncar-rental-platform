@@ -1,4 +1,5 @@
 import { Request } from 'express';
+import { Prisma } from '@prisma/client';
 import prisma from '../../lib/prisma.js';
 import { Logger } from '../../lib/logger.js';
 
@@ -9,7 +10,7 @@ export const auditService = {
     logAction: async (
         userId: string | undefined,
         action: string,
-        details?: any,
+        details?: unknown,
         req?: Request
     ) => {
         // Safe details serialization
@@ -22,7 +23,7 @@ export const auditService = {
             }
         }
 
-        const ipAddress = req ? (req.headers['x-forwarded-for'] || req.socket.remoteAddress) as string : undefined;
+        const ipAddress = req ? (req.ip ?? req.socket.remoteAddress) : undefined;
         const userAgent = req ? req.headers['user-agent'] : undefined;
 
         try {
@@ -71,7 +72,7 @@ export const auditService = {
     getLogs: async (page = 1, limit = 20, userId?: string, action?: string) => {
         const skip = (page - 1) * limit;
 
-        const where: any = {};
+        const where: Prisma.ActionLogWhereInput = {};
         if (userId) where.userId = userId;
         if (action) where.action = { contains: action, mode: 'insensitive' };
 

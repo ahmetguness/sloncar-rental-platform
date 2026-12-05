@@ -7,7 +7,7 @@ import logo from '../../assets/logo/logo.jpg';
 import { Footer } from './Footer';
 import { useAppDispatch, useAppSelector } from '../../store/hooks';
 import { logoutUser } from '../../features/auth/authSlice';
-import { carService } from '../../services/api';
+import { carService, logApiWarning } from '../../services/api';
 
 const phoneHref = 'tel:05462392626';
 const whatsappHref = 'https://wa.me/905462392626';
@@ -46,7 +46,7 @@ export const Layout = ({ children }: { children?: React.ReactNode }) => {
                 const response = await carService.getAll({ limit: 1, page: 1, type: 'SALE' });
                 setHasSaleCars(response.data.length > 0);
             } catch (error) {
-                console.error('Failed to check sale cars', error);
+                logApiWarning('Failed to check sale cars', error);
                 setHasSaleCars(false);
             }
         };

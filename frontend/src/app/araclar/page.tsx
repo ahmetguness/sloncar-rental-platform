@@ -44,13 +44,33 @@ export default async function RentalCarsPage({
     dropoffDate: new Date(Date.parse(`${dropoffDay}T00:00:00+03:00`) + 86_400_000).toISOString(),
   } : undefined;
   const cars = hasDateQuery && !dates ? null : await getPublicCars('RENTAL', dates).catch((error: unknown) => {
-    console.error('Rental fleet request failed', error);
+    console.warn('Rental fleet request unavailable:', error instanceof Error ? error.message : String(error));
     return null;
   });
 
+  const itemListSchema = cars?.length
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'ItemList',
+        name: 'Manisa Kiralık Araç Filosu — Yaman Filo',
+        numberOfItems: cars.length,
+        itemListElement: cars.slice(0, 20).map((car, index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          url: absoluteUrl(`/arac/${car.id}`),
+          name: `${car.brand} ${car.model} (${car.year})`,
+        })),
+      }
+    : null;
+
+  const schemas = itemListSchema ? [breadcrumbs, itemListSchema] : [breadcrumbs];
+
   return (
     <Layout>
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbs) }} />
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(schemas).replace(/</g, '\\u003c') }}
+      />
       <div className="mx-auto max-w-7xl px-3 pb-12 pt-24 sm:px-6 sm:pb-16 sm:pt-28 lg:px-8">
         <header className="mb-5 rounded-2xl bg-[#171717] bg-[radial-gradient(ellipse_at_top,#393939,transparent_70%)] px-4 py-6 text-center sm:mb-10 sm:rounded-3xl sm:px-10 sm:py-16">
           <h1 className="mx-auto max-w-3xl text-[clamp(1.75rem,7.5vw,2.5rem)] font-black leading-tight tracking-tight text-white sm:text-6xl">{title}</h1>
@@ -94,15 +114,26 @@ export default async function RentalCarsPage({
           )}
         </section>
 
-        <section className="mt-6 space-y-2 rounded-2xl border border-gray-200 bg-white p-4 sm:mt-10 sm:p-6">
+        <section className="mt-6 space-y-3 rounded-2xl border border-gray-200 bg-white p-4 sm:mt-10 sm:p-6">
           <h2 className="text-lg font-bold text-[#111111] sm:text-xl">Manisa’da uzun dönem ve kurumsal filo kiralama</h2>
           <p className="text-sm leading-relaxed text-gray-700 sm:text-base">
             Uzun dönem araç kiralama veya şirketiniz için filo teklifi almak üzere kullanım sürenizi
             ve araç ihtiyacınızı bizimle paylaşın.{' '}
             <Link href="/hakkimizda#iletisim" className="font-semibold text-primary-600 hover:underline">
-              Şehzadeler ofisinin iletişim bilgileri
+              Şehzadeler ve Muradiye ofislerimizin iletişim bilgileri
             </Link>
           </p>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-sm">
+            <Link href="/manisa-gunluk-arac-kiralama" className="font-semibold text-primary-600 hover:underline">
+              Manisa Günlük Araç Kiralama Rehberi
+            </Link>
+            <Link href="/manisa-osb-filo-kiralama" className="font-semibold text-primary-600 hover:underline">
+              Manisa OSB Uzun Dönem Filo Kiralama
+            </Link>
+            <Link href="/izmir-havalimanindan-manisaya-arac-kiralama" className="font-semibold text-primary-600 hover:underline">
+              İzmir Havalimanı – Manisa Teslimat
+            </Link>
+          </div>
         </section>
       </div>
     </Layout>

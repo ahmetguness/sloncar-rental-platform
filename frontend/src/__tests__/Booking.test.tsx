@@ -1,19 +1,19 @@
+import type { Car } from '../services/types';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '../test/test-utils';
-import { useParams } from 'react-router-dom';
-import { Booking } from '../pages/Booking';
+import { useParams } from 'next/navigation';
+import { Booking } from '../_pages/Booking';
 import { carService, bookingService } from '../services/api';
 
-vi.mock('react-router-dom', async () => {
-    const actual: any = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useParams: vi.fn(),
-    };
-});
+vi.mock('next/navigation', () => ({
+    useParams: vi.fn(),
+    useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock('canvas-confetti', () => ({ default: vi.fn() }));
 
 vi.mock('react-datepicker', () => ({
-    default: ({ onChange, placeholderText, name }: any) => (
+    default: ({ onChange, placeholderText, name }: { onChange: (date: Date | null) => void; placeholderText?: string; name?: string }) => (
         <input
             data-testid="datepicker"
             name={name}
@@ -28,6 +28,8 @@ vi.mock('react-datepicker', () => ({
 }));
 
 vi.mock('../services/api', () => ({
+    branchService: { getAll: vi.fn(async () => []) },
+    logApiWarning: vi.fn(),
     carService: {
         getById: vi.fn(),
         getAvailability: vi.fn(() => Promise.resolve({ calendar: [] })),
@@ -54,7 +56,7 @@ describe('Booking Page', () => {
         dailyPrice: 2000,
         images: ['img1.jpg'],
         transmission: 'AUTO',
-        fuel: 'GASOLINE',
+        fuel: 'PETROL',
         seats: 5,
         status: 'ACTIVE',
         branchId: 'branch-1',
@@ -62,9 +64,10 @@ describe('Booking Page', () => {
         category: 'LUXURY',
         doors: 4,
         color: 'Black',
-        plate: '34ABC123',
-        branch: { id: 'branch-1', name: 'Manisa' }
-    } as any;
+        mileage: 0,
+            isFeatured: false,
+        branch: { id: 'branch-1', name: 'Manisa', city: 'Manisa', address: '' }
+    } satisfies Car;
 
     const TEST_TIMEOUT = 30000;
 
@@ -80,7 +83,7 @@ describe('Booking Page', () => {
         // Wait for loading to disappear and content to appear
         await waitFor(() => {
             expect(screen.queryByText(/yükleniyor/i)).not.toBeInTheDocument();
-            expect(screen.queryByText(/MERCEDES/i)).toBeInTheDocument();
+            expect(screen.queryAllByText(/MERCEDES/i)[0]).toBeInTheDocument();
         }, { timeout: TEST_TIMEOUT });
 
         expect(screen.getAllByText(/MERCEDES/i)[0]).toBeInTheDocument();
@@ -105,7 +108,7 @@ describe('Booking Page', () => {
             // Wait for any part of the days text to appear
             expect(screen.queryByText(/4 Gün/i)).toBeInTheDocument();
             // Wait for any part of the price to appear (using a more flexible check)
-            expect(screen.queryByText(/8/)).toBeInTheDocument();
+            expect(screen.queryAllByText(/8[.,]000/)[0]).toBeInTheDocument();
         }, { timeout: TEST_TIMEOUT });
     }, TEST_TIMEOUT);
 
@@ -113,32 +116,34 @@ describe('Booking Page', () => {
         vi.mocked(bookingService.create).mockResolvedValue({
             data: {
                 bookingCode: 'XYZ123',
-                booking: { id: 'b1' } as any
+                booking: {
+                    bookingCode: 'XYZ123', car: null, pickupDate: '2026-06-01', dropoffDate: '2026-06-05',
+                    totalPrice: 8000, status: 'RESERVED', paymentStatus: 'UNPAID', createdAt: '2026-06-01',
+                }
             }
-        } as any);
+        });
 
         render(<Booking />);
 
-        await waitFor(() => {
-            expect(screen.queryByText(/yükleniyor/i)).not.toBeInTheDocument();
-            expect(screen.queryByLabelText('Ad')).toBeInTheDocument();
-        }, { timeout: TEST_TIMEOUT });
-
-        fireEvent.change(screen.getByLabelText('Ad'), { target: { value: 'Ahmet', name: 'customerName' } });
-        fireEvent.change(screen.getByLabelText('Soyad'), { target: { value: 'Yılmaz', name: 'customerSurname' } });
-        fireEvent.change(screen.getByLabelText('Telefon'), { target: { value: '5551234567', name: 'customerPhone' } });
-        fireEvent.change(screen.getByLabelText('E-posta'), { target: { value: 'test@example.com', name: 'customerEmail' } });
-
+        await screen.findAllByTestId('datepicker');
         const dateInputs = screen.getAllByTestId('datepicker');
         fireEvent.change(dateInputs[0], { target: { value: '2026-06-01' } });
         fireEvent.change(dateInputs[1], { target: { value: '2026-06-05' } });
 
+        fireEvent.change(await screen.findByLabelText('ADINIZ'), { target: { value: 'Ahmet' } });
+        fireEvent.change(screen.getByLabelText('SOYADINIZ'), { target: { value: 'Yılmaz', name: 'customerSurname' } });
+        fireEvent.change(screen.getByLabelText('TELEFON'), { target: { value: '5551234567', name: 'customerPhone' } });
+        fireEvent.change(screen.getByLabelText('E-POSTA'), { target: { value: 'test@example.com', name: 'customerEmail' } });
+
+        fireEvent.click(screen.getByRole('checkbox', { name: /KVKK/i }));
         const submitButton = screen.getByRole('button', { name: /REZERVASYONU ONAYLA/i });
-        fireEvent.click(submitButton);
+        const form = submitButton.closest('form');
+        if (!form) throw new Error('Booking form missing');
+        fireEvent.submit(form);
 
         await waitFor(() => {
             expect(bookingService.create).toHaveBeenCalled();
-            expect(screen.queryByText(/Rezervasyon Başarılı/i)).toBeInTheDocument();
+            expect(screen.getByRole('heading', { name: /Rezervasyon Tamamlandı/i })).toBeInTheDocument();
             expect(screen.queryByText(/XYZ123/)).toBeInTheDocument();
         }, { timeout: TEST_TIMEOUT });
     }, TEST_TIMEOUT);

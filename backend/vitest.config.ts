@@ -6,14 +6,13 @@ export default defineConfig({
         globals: true,
         environment: 'node',
         alias: {
-            '@': path.resolve(__dirname, './src'),
+            '@': path.resolve(import.meta.dirname, './src'),
         },
-        // Specify setupFiles if needed
-        // setupFiles: ['./tests/setup.ts'],
+        setupFiles: ['./tests/setup-sessions.ts'],
     },
     resolve: {
         alias: {
-            '@': path.resolve(__dirname, './src'),
+            '@': path.resolve(import.meta.dirname, './src'),
         },
     },
 });

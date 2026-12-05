@@ -4,7 +4,7 @@ type CacheEntry<T> = {
 };
 
 class CacheService {
-    private cache: Map<string, CacheEntry<any>> = new Map();
+    private cache: Map<string, CacheEntry<unknown>> = new Map();
 
     /**
      * Get value from cache
@@ -19,7 +19,7 @@ class CacheService {
             return null;
         }
 
-        return entry.value;
+        return entry.value as T;
     }
 
     /**
@@ -28,7 +28,7 @@ class CacheService {
      * @param value Value to store
      * @param ttlSeconds Time to live in seconds
      */
-    set(key: string, value: any, ttlSeconds: number = 60): void {
+    set<T>(key: string, value: T, ttlSeconds: number = 60): void {
         const expiry = Date.now() + ttlSeconds * 1000;
         this.cache.set(key, { value, expiry });
     }

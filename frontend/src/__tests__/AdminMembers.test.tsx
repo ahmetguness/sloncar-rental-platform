@@ -1,7 +1,31 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor, fireEvent } from '../test/test-utils';
-import { AdminUsers } from '../pages/AdminUsers';
+import { AdminDashboard } from '../_pages/AdminDashboard';
+import { store } from '../store';
+import type { DashboardStats } from '../services/types';
 import { storage } from '../utils/storage';
+
+vi.mock('../store/hooks', () => ({
+    useAppDispatch: () => mockDispatch,
+    useAppSelector: (selector: (state: ReturnType<typeof store.getState>) => unknown) => selector({ ...store.getState(), dashboard: { stats, revenueData: null, loading: false, error: null } }),
+}));
+
+const mockDispatch = vi.fn();
+const stats: DashboardStats = {
+    totalRevenue: 0,
+    totalBookings: 0,
+    activeBookings: 0,
+    totalCars: 0,
+    recentBookings: [],
+    pendingFranchiseApplications: 0,
+    newBookingsCount: 0,
+    latestNewBookings: [],
+    latestPendingFranchiseApplications: [],
+    latestPaidBookings: [],
+    totalInsurances: 0,
+    newInsurancesCount: 0,
+    latestExpiringInsurances: [],
+};
 
 // Mock assets
 vi.mock('../assets/logo/logo.jpg', () => ({ default: 'test-logo' }));
@@ -26,6 +50,7 @@ const mockCreateUser = vi.fn();
 const mockUpdateUser = vi.fn();
 vi.mock('../services/api', () => ({
     adminService: {
+        getSiteVisits: vi.fn(async () => ({ uniqueIps: 7, totalVisits: 19 })),
         getUsers: (...args: unknown[]) => mockGetUsers(...args),
         deleteUser: (...args: unknown[]) => mockDeleteUser(...args),
         createUser: (...args: unknown[]) => mockCreateUser(...args),
@@ -35,20 +60,16 @@ vi.mock('../services/api', () => ({
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: mockNavigate, replace: mockNavigate }),
+}));
 
 const adminUser = {
     id: 'admin-1',
     email: 'admin@test.com',
     name: 'Admin',
-    role: 'ADMIN',
-    membershipType: 'INDIVIDUAL',
+    role: 'ADMIN' as const,
+    membershipType: 'INDIVIDUAL' as const,
 };
 
 const individualUser = {
@@ -56,8 +77,8 @@ const individualUser = {
     name: 'Ahmet Yılmaz',
     email: 'ahmet@test.com',
     phone: '5321234567',
-    role: 'STAFF',
-    membershipType: 'INDIVIDUAL',
+    role: 'USER',
+    membershipType: 'INDIVIDUAL' as const,
     createdAt: '2025-01-15T10:00:00Z',
 };
 
@@ -66,8 +87,8 @@ const corporateUser = {
     name: 'Mehmet Demir',
     email: 'mehmet@sirket.com',
     phone: '5329876543',
-    role: 'ADMIN',
-    membershipType: 'CORPORATE',
+    role: 'USER' as const,
+    membershipType: 'CORPORATE' as const,
     companyName: 'ABC Lojistik A.Ş.',
     taxNumber: '1234567890',
     taxOffice: 'Kadıköy VD',
@@ -86,12 +107,12 @@ const authenticatedState = {
         user: adminUser,
         token: 'fake-token',
         isAuthenticated: true,
-        status: 'idle',
+        status: 'idle' as const,
         error: null,
     },
 };
 
-describe('AdminUsers', () => {
+describe('AdminDashboard', () => {
     beforeEach(() => {
         vi.clearAllMocks();
         // Override storage mock to return admin user (test-utils defaults to null)
@@ -101,7 +122,8 @@ describe('AdminUsers', () => {
     });
 
     it('displays membership type column with Bireysel/Kurumsal badges', async () => {
-        render(<AdminUsers />, { preloadedState: authenticatedState });
+        render(<AdminDashboard />, { preloadedState: authenticatedState });
+        fireEvent.click(screen.getByRole('button', { name: 'Üyeler' }));
 
         await waitFor(() => {
             expect(screen.getByText('Ahmet Yılmaz')).toBeInTheDocument();
@@ -123,13 +145,14 @@ describe('AdminUsers', () => {
     });
 
     it('displays membership type filter dropdown with correct options', async () => {
-        render(<AdminUsers />, { preloadedState: authenticatedState });
+        render(<AdminDashboard />, { preloadedState: authenticatedState });
+        fireEvent.click(screen.getByRole('button', { name: 'Üyeler' }));
 
         await waitFor(() => {
             expect(screen.getByText('Ahmet Yılmaz')).toBeInTheDocument();
         });
 
-        const filterSelect = screen.getByDisplayValue('Tüm Üyelik Tipleri');
+        const filterSelect = screen.getByRole('combobox');
         expect(filterSelect).toBeInTheDocument();
 
         const options = filterSelect.querySelectorAll('option');
@@ -140,7 +163,8 @@ describe('AdminUsers', () => {
     });
 
     it('calls getUsers with membershipType filter when filter is changed', async () => {
-        render(<AdminUsers />, { preloadedState: authenticatedState });
+        render(<AdminDashboard />, { preloadedState: authenticatedState });
+        fireEvent.click(screen.getByRole('button', { name: 'Üyeler' }));
 
         await waitFor(() => {
             expect(screen.getByText('Ahmet Yılmaz')).toBeInTheDocument();
@@ -149,18 +173,19 @@ describe('AdminUsers', () => {
         mockGetUsers.mockClear();
 
         // Change filter to CORPORATE
-        const filterSelect = screen.getByDisplayValue('Tüm Üyelik Tipleri');
+        const filterSelect = screen.getByRole('combobox');
         fireEvent.change(filterSelect, { target: { value: 'CORPORATE' } });
 
         await waitFor(() => {
             expect(mockGetUsers).toHaveBeenCalledWith(
-                expect.objectContaining({ membershipType: 'CORPORATE' })
+                expect.objectContaining({ membershipType: 'CORPORATE' as const })
             );
         });
     });
 
     it('calls getUsers with INDIVIDUAL filter when Bireysel is selected', async () => {
-        render(<AdminUsers />, { preloadedState: authenticatedState });
+        render(<AdminDashboard />, { preloadedState: authenticatedState });
+        fireEvent.click(screen.getByRole('button', { name: 'Üyeler' }));
 
         await waitFor(() => {
             expect(screen.getByText('Ahmet Yılmaz')).toBeInTheDocument();
@@ -169,12 +194,12 @@ describe('AdminUsers', () => {
         mockGetUsers.mockClear();
 
         // Change filter to INDIVIDUAL
-        const filterSelect = screen.getByDisplayValue('Tüm Üyelik Tipleri');
+        const filterSelect = screen.getByRole('combobox');
         fireEvent.change(filterSelect, { target: { value: 'INDIVIDUAL' } });
 
         await waitFor(() => {
             expect(mockGetUsers).toHaveBeenCalledWith(
-                expect.objectContaining({ membershipType: 'INDIVIDUAL' })
+                expect.objectContaining({ membershipType: 'INDIVIDUAL' as const })
             );
         });
     });

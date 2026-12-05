@@ -11,7 +11,7 @@ import { optimizeCloudinaryUrl } from '../utils/cloudinaryOptimize';
 
 interface CarCardProps {
     car: Car;
-    brandLogoUrl?: string;
+    brandLogoUrl?: import('../constants/brands').Brand['logoUrl'];
     detailLink?: boolean;
     searchParams?: {
         pickupDate?: string;
@@ -107,7 +107,7 @@ export const CarCard = ({ car, brandLogoUrl, searchParams, detailLink }: CarCard
     const hasABS = car.hasABS ?? true;
     const minDriverAge = car.minDriverAge ?? 21;
     const minLicenseYear = car.minLicenseYear ?? 1;
-    const logoSrc = car.brandLogo || brandLogoUrl;
+    const logoSrc = car.brandLogo || (typeof brandLogoUrl === 'string' ? brandLogoUrl : brandLogoUrl?.src);
 
     return (
         <Link

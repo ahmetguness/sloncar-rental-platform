@@ -1,9 +1,10 @@
 "use client";
 import { useState, useEffect } from 'react';
-import { BRANDS } from '../../constants/brands';
+import { BRANDS, type Brand } from '../../constants/brands';
 
-export const BrandLogo = ({ name, url, className = "w-8 h-8", variant = "dark" }: { name: string, url?: string, className?: string, variant?: "dark" | "light" }) => {
-    const [imageSrc, setImageSrc] = useState<any>(url || null);
+export const BrandLogo = ({ name, url, className = "w-8 h-8", variant = "dark" }: { name: string, url?: Brand['logoUrl'], className?: string, variant?: "dark" | "light" }) => {
+    const logoUrl = typeof url === 'string' ? url : url?.src;
+    const [imageSrc, setImageSrc] = useState(logoUrl || null);
     const [hasError, setHasError] = useState(false);
 
     const getLocalLogo = (brandName: string) => {
@@ -13,14 +14,14 @@ export const BrandLogo = ({ name, url, className = "w-8 h-8", variant = "dark" }
             b.name.toLowerCase().includes(brandName.toLowerCase())
         );
         if (brand && brand.logoUrl) {
-            return brand.logoUrl.src || brand.logoUrl;
+            return typeof brand.logoUrl === 'string' ? brand.logoUrl : brand.logoUrl.src;
         }
         return null;
     };
 
     useEffect(() => {
-        if (url) {
-            setImageSrc(url);
+        if (logoUrl) {
+            setImageSrc(logoUrl);
             setHasError(false);
         } else {
             const localLogo = getLocalLogo(name);
@@ -31,10 +32,10 @@ export const BrandLogo = ({ name, url, className = "w-8 h-8", variant = "dark" }
                 setHasError(true);
             }
         }
-    }, [url, name]);
+    }, [logoUrl, name]);
 
     const handleError = () => {
-        if (imageSrc === url && url) {
+        if (imageSrc === logoUrl && logoUrl) {
             const localLogo = getLocalLogo(name);
             if (localLogo) {
                 setImageSrc(localLogo);

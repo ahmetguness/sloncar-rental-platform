@@ -9,7 +9,7 @@ export const metadata = pageMetadata('/ikinci-el', 'Manisa İkinci El Satılık 
 
 export default async function Page() {
   const initialFleet = await getPublicCarsPage(1, 12, 'SALE').catch((error: unknown) => {
-    console.error('Initial sale fleet request failed', error);
+    console.warn('Initial sale fleet request unavailable:', error instanceof Error ? error.message : String(error));
     return undefined;
   });
 

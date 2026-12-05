@@ -5,7 +5,9 @@ backend/.env
 a.txt
 
 frontend/.next
+frontend/.next-dev
 .next
+.next-dev
 
 /seo-evidence
 /seo-phase-2-audit-and-implementation-plan.md

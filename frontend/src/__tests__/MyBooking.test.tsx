@@ -1,41 +1,33 @@
-import { render, screen, waitFor, fireEvent } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '../test/test-utils';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MyBooking } from '../pages/MyBooking';
-import { BrowserRouter } from 'react-router-dom';
+import { MyBooking } from '../_pages/MyBooking';
+import type { PublicBooking } from '../services/types';
 import { bookingService } from '../services/api';
 import userEvent from '@testing-library/user-event';
 
 // Mock the API service
 vi.mock('../services/api', () => ({
     bookingService: {
-        getByCode: vi.fn(),
-        pay: vi.fn()
+        getByCode: vi.fn()
     }
 }));
 
-const mockBooking = {
+const mockBooking: PublicBooking = {
     bookingCode: 'ABC123',
-    customerName: 'Ahmet',
-    customerSurname: 'Güneş',
-    customerPhone: '5551234567',
-    customerTC: '12345678901',
     status: 'RESERVED',
-    paymentStatus: 'PENDING',
+    paymentStatus: 'UNPAID',
     totalPrice: 1500,
     pickupDate: '2026-04-01T10:00:00Z',
     dropoffDate: '2026-04-03T10:00:00Z',
     createdAt: '2026-03-01T10:00:00Z',
-    expiresAt: '2026-03-01T10:10:00Z',
     car: {
         brand: 'Renault',
         model: 'Clio',
         brandLogo: 'logo.png',
         images: ['clio.jpg'],
-        year: 2022,
         fuel: 'DIESEL',
         transmission: 'MANUAL',
         color: 'White',
-        plateNumber: '34ABC123'
     }
 };
 
@@ -46,19 +38,15 @@ describe('MyBooking Page', () => {
 
     it('renders search input initially', () => {
         render(
-            <BrowserRouter>
                 <MyBooking />
-            </BrowserRouter>
         );
         expect(screen.getByPlaceholderText(/Rezervasyon Kodu/i)).toBeDefined();
     });
 
     it('fetches and displays booking on search', async () => {
-        (bookingService.getByCode as any).mockResolvedValue({ booking: mockBooking });
+        vi.mocked(bookingService.getByCode).mockResolvedValue({ booking: mockBooking, summary: { totalDays: 2, daysUntilPickup: 0, daysUntilDropoff: 0, canExtend: false, isExtended: false, isPaid: false } });
         render(
-            <BrowserRouter>
                 <MyBooking />
-            </BrowserRouter>
         );
 
         const input = screen.getByPlaceholderText(/Rezervasyon Kodu/i);
@@ -72,17 +60,16 @@ describe('MyBooking Page', () => {
             expect(screen.getByText(/Renault/i)).toBeDefined();
             expect(screen.getByText(/Clio/i)).toBeDefined();
         });
+        expect(screen.queryByRole('button', { name: /HEMEN ÖDE/i })).not.toBeInTheDocument();
     });
 
     it('shows error message if booking not found', async () => {
-        (bookingService.getByCode as any).mockRejectedValue({
+        vi.mocked(bookingService.getByCode).mockRejectedValue({
             response: { data: { error: { message: 'Rezervasyon bulunamadı' } } }
         });
 
         render(
-            <BrowserRouter>
                 <MyBooking />
-            </BrowserRouter>
         );
 
         const input = screen.getByPlaceholderText(/Rezervasyon Kodu/i);

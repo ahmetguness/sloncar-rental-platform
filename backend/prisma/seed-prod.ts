@@ -7,14 +7,18 @@ async function main() {
     console.log('🚀 Starting production seed...');
 
     // 1. Create Initial Admin User
-    const adminEmail = process.env.ADMIN_EMAIL || 'admin@sloncar.com';
-    const adminPassword = process.env.ADMIN_PASSWORD || 'SlonCarAdmin2026!';
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
+    if (!adminEmail) throw new Error('ADMIN_EMAIL is required for the production seed.');
+    const adminPassword = process.env.ADMIN_PASSWORD;
 
     const existingAdmin = await prisma.user.findUnique({
         where: { email: adminEmail }
     });
 
     if (!existingAdmin) {
+        if (!adminPassword || adminPassword.length < 16 || Buffer.byteLength(adminPassword, 'utf8') > 72) {
+            throw new Error('ADMIN_PASSWORD must contain at least 16 characters and at most 72 bytes.');
+        }
         const passwordHash = await bcrypt.hash(adminPassword, 12);
         await prisma.user.create({
             data: {
@@ -25,7 +29,7 @@ async function main() {
                 role: UserRole.ADMIN,
             },
         });
-        console.log(`✅ Created initial admin user: ${adminEmail}`);
+        console.log('Initial admin account created.');
         console.log('⚠️  IMPORTANT: Please change the admin password after first login.');
     } else {
         console.log('ℹ️  Admin user already exists, skipping user creation.');

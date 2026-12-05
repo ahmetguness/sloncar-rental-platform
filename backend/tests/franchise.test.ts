@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -58,8 +58,8 @@ vi.mock('../src/lib/prisma.js', () => {
 });
 
 describe('Franchise Module', () => {
-    const userToken = signToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
-    const adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+    const userToken = issueTestToken({ userId: 'user-1', email: 'user@test.com', role: 'USER' });
+    const adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
 
     beforeEach(() => {
         vi.clearAllMocks();
@@ -74,7 +74,7 @@ describe('Franchise Module', () => {
                 city: 'Istanbul'
             };
 
-            (prisma.franchiseApplication.create as any).mockResolvedValue({ id: 'app-1', ...data, status: 'SUBMITTED' });
+            vi.mocked(prisma.franchiseApplication.create, { partial: true }).mockResolvedValue({ id: 'app-1', ...data, status: 'SUBMITTED' });
 
             const res = await request(app)
                 .post('/api/franchise-applications/public')
@@ -108,7 +108,7 @@ describe('Franchise Module', () => {
                 contactPhone: '905554443322'
             };
 
-            (prisma.franchiseApplication.create as any).mockResolvedValue({ id: 'app-2', ...data, status: 'DRAFT' });
+            vi.mocked(prisma.franchiseApplication.create, { partial: true }).mockResolvedValue({ id: 'app-2', ...data, status: 'DRAFT' });
 
             const res = await request(app)
                 .post('/api/franchise-applications')
@@ -127,8 +127,8 @@ describe('Franchise Module', () => {
 
     describe('ADMIN Endpoints', () => {
         it('should list all applications for admin', async () => {
-            (prisma.franchiseApplication.findMany as any).mockResolvedValue([{ id: '1' }]);
-            (prisma.franchiseApplication.count as any).mockResolvedValue(1);
+            vi.mocked(prisma.franchiseApplication.findMany, { partial: true }).mockResolvedValue([{ id: '1' }]);
+            vi.mocked(prisma.franchiseApplication.count, { partial: true }).mockResolvedValue(1);
 
             const res = await request(app)
                 .get('/api/admin/franchise-applications')

@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../../utils/apiError';
 import { useState } from 'react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
@@ -44,8 +45,8 @@ export const BulkEmailModal = ({ isOpen, onClose }: BulkEmailModalProps) => {
             setBody('');
             setTargets([]);
             onClose();
-        } catch (err: any) {
-            toast(err.response?.data?.message || 'Mail gönderilemedi', 'error');
+        } catch (err) {
+            toast(getApiErrorResponse(err)?.data?.message || 'Mail gönderilemedi', 'error');
         } finally {
             setSending(false);
         }

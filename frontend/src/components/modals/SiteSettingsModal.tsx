@@ -97,27 +97,6 @@ const SiteSettingsModal: React.FC<SiteSettingsModalProps> = ({ isOpen, onClose }
                             </label>
                         </div>
 
-                        <div className="flex items-center justify-between p-4 bg-black/[0.02] rounded-xl border border-black/10">
-                            <div className="flex items-center gap-3">
-                                <div className="w-10 h-10 rounded-full bg-emerald-500/20 flex items-center justify-center text-emerald-500">
-                                    <div className="font-bold text-lg">₺</div>
-                                </div>
-                                <div>
-                                    <h3 className="text-[#111111] font-bold text-sm">Online Ödeme</h3>
-                                    <p className="text-xs text-gray-600">Sitede online ödeme özelliğini aktif et</p>
-                                </div>
-                            </div>
-                            <label className="relative inline-flex items-center cursor-pointer">
-                                <input
-                                    type="checkbox"
-                                    className="sr-only peer"
-                                    checked={settings['paymentEnabled'] !== 'false'} // Default to true if not set
-                                    onChange={() => toggleSetting('paymentEnabled')}
-                                />
-                                <div className="w-11 h-6 bg-gray-700 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-emerald-800 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-emerald-600"></div>
-                            </label>
-                        </div>
-                        
                         <div className="flex items-center gap-2 p-3 bg-amber-500/10 rounded-lg border border-amber-500/20">
                             <Globe className="w-4 h-4 text-amber-500 shrink-0" />
                             <p className="text-[10px] text-amber-700 font-medium">Bu ayarlar tüm ziyaretçiler için geçerlidir ve anında aktif olur.</p>

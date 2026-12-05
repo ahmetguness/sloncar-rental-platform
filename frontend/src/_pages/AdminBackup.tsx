@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { adminService } from '../services/api';
@@ -28,7 +29,7 @@ export const AdminBackup = () => {
         try {
             const res = await adminService.getBackupHistory();
             setHistory(res.data);
-        } catch (err: any) {
+        } catch (err) {
             console.error(err);
         } finally {
             setLoading(false);
@@ -42,9 +43,9 @@ export const AdminBackup = () => {
             const result = await adminService.triggerBackup();
             addToast(result.message, 'success');
             fetchHistory();
-        } catch (err: any) {
+        } catch (err) {
             console.error(err);
-            addToast(err.response?.data?.message || 'Yedekleme başlatılırken bir hata oluştu', 'error');
+            addToast(getApiErrorResponse(err)?.data?.message || 'Yedekleme başlatılırken bir hata oluştu', 'error');
             fetchHistory();
         } finally {
             setRunning(false);

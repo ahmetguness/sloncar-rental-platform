@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../utils/apiError';
 import { useState, useEffect, Suspense } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { authService } from '../services/api';
@@ -59,8 +60,8 @@ const ResetPasswordContent = () => {
                     router.push('/giris'); // Bireysel is default
                 }
             }, 3000);
-        } catch (err: any) {
-            setErrorMessage(err.response?.data?.message || 'Şifre sıfırlanırken bir hata oluştu.');
+        } catch (err) {
+            setErrorMessage(getApiErrorResponse(err)?.data?.message || 'Şifre sıfırlanırken bir hata oluştu.');
         } finally {
             setIsLoading(false);
         }

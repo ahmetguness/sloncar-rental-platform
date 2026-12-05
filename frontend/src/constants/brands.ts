@@ -1,3 +1,4 @@
+import type { StaticImageData } from 'next/image';
 import audiLogo from '../assets/logo/brand_logos/Audi.png';
 import bmwLogo from '../assets/logo/brand_logos/BMW.png';
 import citroenLogo from '../assets/logo/brand_logos/Citroen.png';
@@ -22,7 +23,7 @@ import volkswagenLogo from '../assets/logo/brand_logos/Volkswagen.png';
 export interface Brand {
     id: string;
     name: string;
-    logoUrl: string | any;
+    logoUrl: string | StaticImageData;
 }
 
 export const BRANDS: Brand[] = [

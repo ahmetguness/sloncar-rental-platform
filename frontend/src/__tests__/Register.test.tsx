@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent } from '../test/test-utils';
-import { Register } from '../pages/Register';
+import { Register } from '../_pages/Register';
 
 // Mock assets
 vi.mock('../assets/logo/logo.jpg', () => ({ default: 'test-logo' }));
@@ -22,13 +22,9 @@ vi.mock('../services/api', () => ({
 
 // Mock useNavigate
 const mockNavigate = vi.fn();
-vi.mock('react-router-dom', async () => {
-    const actual = await vi.importActual('react-router-dom');
-    return {
-        ...actual,
-        useNavigate: () => mockNavigate,
-    };
-});
+vi.mock('next/navigation', () => ({
+    useRouter: () => ({ push: mockNavigate, replace: mockNavigate }),
+}));
 
 describe('Register', () => {
     beforeEach(() => {

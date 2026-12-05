@@ -1,4 +1,5 @@
 "use client";
+import { getApiErrorResponse } from '../../utils/apiError';
 import React, { useEffect, useState } from 'react';
 import { adminService } from '../../services/api';
 import { useToast } from '../ui/Toast';
@@ -51,7 +52,7 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ booking, onClos
 
             if (res.data) {
                 const intervals = res.data
-                    .filter((b: any) =>
+                    .filter((b) =>
                         b.id !== booking.id &&
                         (b.status === 'ACTIVE' || b.status === 'RESERVED') &&
                         !(
@@ -61,7 +62,7 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ booking, onClos
                             new Date() > new Date(b.expiresAt)
                         )
                     )
-                    .map((b: any) => ({
+                    .map((b) => ({
                         start: new Date(b.pickupDate),
                         end: new Date(b.dropoffDate)
                     }));
@@ -85,8 +86,8 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ booking, onClos
             addToast('Rezervasyon tarihleri güncellendi', 'success');
             setIsEditing(false);
             if (onUpdate) onUpdate();
-        } catch (err: any) {
-            addToast(err.response?.data?.error?.message || 'Tarihler güncellenemedi', 'error');
+        } catch (err) {
+            addToast(getApiErrorResponse(err)?.data?.error?.message || 'Tarihler güncellenemedi', 'error');
         } finally {
             setLoading(false);
         }
@@ -99,8 +100,8 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ booking, onClos
             addToast('Ödeme başarıyla onaylandı', 'success');
             setShowPayConfirm(false);
             if (onUpdate) onUpdate();
-        } catch (err: any) {
-            addToast(err.response?.data?.message || 'İşlem başarısız', 'error');
+        } catch (err) {
+            addToast(getApiErrorResponse(err)?.data?.message || 'İşlem başarısız', 'error');
         } finally {
             setLoading(false);
         }
@@ -199,19 +200,19 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ booking, onClos
                                 </div>
                                 <div>
                                     <label className="text-xs text-gray-500 block mb-1">Kimlik Seri / No</label>
-                                    <p className="text-[#111111] font-mono font-medium">{(booking as any).customerIdentitySerial || '-'}</p>
+                                    <p className="text-[#111111] font-mono font-medium">{booking.customerIdentitySerial || '-'}</p>
                                 </div>
                             </div>
                             <div className="grid grid-cols-2 gap-4">
                                 <div>
                                     <label className="text-xs text-gray-500 block mb-1">Doğum Tarihi</label>
                                     <p className="text-[#111111] font-medium">
-                                        {formatDateTR((booking as any).customerBirthDate)}
+                                        {formatDateTR(booking.customerBirthDate)}
                                     </p>
                                 </div>
                                 <div>
                                     <label className="text-xs text-gray-500 block mb-1">Doğum Yeri</label>
-                                    <p className="text-[#111111] font-medium">{(booking as any).customerBirthPlace || '-'}</p>
+                                    <p className="text-[#111111] font-medium">{booking.customerBirthPlace || '-'}</p>
                                 </div>
                             </div>
                             
@@ -225,31 +226,31 @@ const BookingDetailModal: React.FC<BookingDetailModalProps> = ({ booking, onClos
                                     </div>
                                     <div>
                                         <label className="text-xs text-gray-500 block mb-1">Ehliyet Sınıfı</label>
-                                        <p className="text-[#111111] font-medium">{(booking as any).customerLicenseClass || '-'}</p>
+                                        <p className="text-[#111111] font-medium">{booking.customerLicenseClass || '-'}</p>
                                     </div>
                                 </div>
                                 <div className="grid grid-cols-2 gap-4">
                                     <div>
                                         <label className="text-xs text-gray-500 block mb-1">Verildiği Yer</label>
-                                        <p className="text-[#111111] font-medium">{(booking as any).customerLicenseIssuedPlace || '-'}</p>
+                                        <p className="text-[#111111] font-medium">{booking.customerLicenseIssuedPlace || '-'}</p>
                                     </div>
                                     <div>
                                         <label className="text-xs text-gray-500 block mb-1">Düzenleme Tarihi</label>
                                         <p className="text-[#111111] font-medium">
-                                            {formatDateTR((booking as any).customerLicenseIssuedDate)}
+                                            {formatDateTR(booking.customerLicenseIssuedDate)}
                                         </p>
                                     </div>
                                 </div>
                                 <div>
                                     <label className="text-xs text-gray-500 block mb-1">Yabancı Ehliyet mi?</label>
-                                    <p className="text-[#111111] font-medium">{(booking as any).customerIsForeignLicense ? 'Evet' : 'Hayır'}</p>
+                                    <p className="text-[#111111] font-medium">{booking.customerIsForeignLicense ? 'Evet' : 'Hayır'}</p>
                                 </div>
                             </div>
 
                             {/* Adres */}
                             <div className="border-t border-black/[0.08] pt-2 mt-2">
                                 <label className="text-xs text-gray-500 block mb-1">Açık Adres</label>
-                                <p className="text-gray-700 text-sm font-medium">{(booking as any).customerAddress || '-'}</p>
+                                <p className="text-gray-700 text-sm font-medium">{booking.customerAddress || '-'}</p>
                             </div>
                         </div>
                     </div>

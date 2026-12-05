@@ -67,7 +67,7 @@ export const ImageCarousel = ({
                 {category && (
                     <div className="absolute top-3 left-3 pointer-events-none">
                         <span className="bg-black/40 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-lg text-xs font-bold text-white uppercase tracking-wider">
-                            {translateCategory(category as any)}
+                            {translateCategory(category)}
                         </span>
                     </div>
                 )}

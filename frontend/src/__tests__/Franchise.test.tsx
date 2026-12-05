@@ -1,15 +1,12 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect } from 'vitest';
-import { Franchise } from '../pages/Franchise';
-import { BrowserRouter } from 'react-router-dom';
+import { Franchise } from '../_pages/Franchise';
 import userEvent from '@testing-library/user-event';
 
 describe('Franchise Page', () => {
     it('renders franchise application form', () => {
         render(
-            <BrowserRouter>
                 <Franchise />
-            </BrowserRouter>
         );
         expect(screen.getByText(/Yaman/i)).toBeDefined();
         expect(screen.getByText(/Filo/i)).toBeDefined();
@@ -20,9 +17,7 @@ describe('Franchise Page', () => {
 
     it('shows validation error when proceeding with empty fields', async () => {
         render(
-            <BrowserRouter>
                 <Franchise />
-            </BrowserRouter>
         );
 
         const nextButton = screen.getByText(/Devam Et/i);
@@ -33,9 +28,7 @@ describe('Franchise Page', () => {
 
     it('handles input changes', async () => {
         render(
-            <BrowserRouter>
                 <Franchise />
-            </BrowserRouter>
         );
 
         const nameInput = screen.getByPlaceholderText(/Adınız ve Soyadınız/i);

@@ -106,6 +106,7 @@ export async function login(input: LoginInput): Promise<AuthResponse> {
         userId: user.id,
         email: user.email,
         role: user.role,
+        sessionVersion: user.sessionVersion,
     }, input.rememberMe ? { expiresIn: '30d' } : undefined);
 
     return {
@@ -293,15 +294,17 @@ export async function resetPassword(input: ResetPasswordInput): Promise<{ messag
     // Hash the new password
     const passwordHash = await bcrypt.hash(input.newPassword, process.env.NODE_ENV === 'test' ? 1 : 12);
 
-    // Update user and clear token fields
-    await prisma.user.update({
-        where: { id: user.id },
+    // Consume the token and revoke existing sessions in the same write.
+    const { count } = await prisma.user.updateMany({
+        where: { id: user.id, resetPasswordToken: hashedToken, resetPasswordExpires: { gt: new Date() } },
         data: {
             passwordHash,
+            sessionVersion: { increment: 1 },
             resetPasswordToken: null,
             resetPasswordExpires: null,
         },
     });
+    if (count === 0) throw ApiError.badRequest('Geçersiz veya süresi dolmuş şifre sıfırlama bağlantısı.');
 
     return { 
         message: 'Şifreniz başarıyla sıfırlandı. Artık yeni şifrenizle giriş yapabilirsiniz.',

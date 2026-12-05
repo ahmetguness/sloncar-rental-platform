@@ -82,6 +82,11 @@ export interface Booking {
     createdAt: string;
 }
 
+export type PublicBooking = Pick<Booking, 'bookingCode' | 'pickupDate' | 'dropoffDate' | 'createdAt' | 'status' | 'paymentStatus'> & {
+    totalPrice: number | string | null;
+    car: (Pick<Car, 'brand' | 'model' | 'images' | 'fuel' | 'transmission' | 'color'> & { brandLogo: string | null }) | null;
+};
+
 export interface CreateBookingRequest {
     carId: string;
     customerName: string;
@@ -107,7 +112,7 @@ export interface CreateBookingRequest {
     kvkkAccepted: boolean;
 }
 
-export type UserRole = 'ADMIN' | 'STAFF';
+export type UserRole = 'ADMIN' | 'STAFF' | 'USER';
 
 export type MembershipType = 'INDIVIDUAL' | 'CORPORATE';
 
@@ -168,15 +173,15 @@ export interface DashboardStats {
     totalBookings: number;
     activeBookings: number;
     totalCars: number;
-    recentBookings: Booking[];
+    recentBookings: DashboardBooking[];
     pendingFranchiseApplications: number;
     newBookingsCount: number;
-    latestNewBookings: any[];
-    latestPendingFranchiseApplications: any[];
-    latestPaidBookings: any[];
+    latestNewBookings: DashboardBooking[];
+    latestPendingFranchiseApplications: FranchiseApplication[];
+    latestPaidBookings: DashboardBooking[];
     totalInsurances: number;
     newInsurancesCount: number;
-    latestExpiringInsurances: any[];
+    latestExpiringInsurances: UserInsurance[];
 }
 
 export interface PaginatedResponse<T> {
@@ -231,4 +236,98 @@ export interface ActionLog {
     ipAddress?: string;
     userAgent?: string;
     createdAt: string;
+}
+
+export type DashboardBooking = Omit<Booking, 'car'> & {
+    car?: Pick<Car, 'brand' | 'model'>;
+    adminRead: boolean;
+};
+
+export interface FranchiseApplication {
+    id: string;
+    contactName: string;
+    contactEmail: string;
+    contactPhone: string;
+    companyName?: string;
+    city?: string;
+    status: 'DRAFT' | 'SUBMITTED' | 'IN_REVIEW' | 'APPROVED' | 'REJECTED';
+    submittedAt: string | null;
+    createdAt: string;
+    adminRead: boolean;
+    details?: { applicationNumber?: string; investmentBudget?: string; experience?: unknown; message?: unknown };
+}
+
+export interface InsuranceGroup {
+    tcNo: string;
+    fullName: string;
+    phone: string | null;
+    profession: string | null;
+    plate: string | null;
+    insuranceCount: number;
+    insurances: UserInsurance[];
+    representativeInsurance: UserInsurance;
+}
+
+export interface RevenueAnalytics {
+    weekly: { week: string; revenue: number; bookings: number }[];
+    monthly: { month: string; revenue: number; bookings: number }[];
+    yearly: { year: number; revenue: number; bookings: number }[];
+    byCategory: { name: string; value: number }[];
+    byBrand: { name: string; value: number }[];
+    availableYears: number[];
+    summary: { currentMonth: number; lastMonth: number; currentYear: number; growth: number };
+}
+
+export interface BackupHistoryEntry {
+    timestamp: number;
+    date: string;
+    status: 'SUCCESS' | 'SKIPPED' | 'FAILED';
+    type: 'AUTO' | 'MANUAL';
+    message?: string;
+    files?: string[];
+}
+
+export type QueryParams = Record<string, string | number | boolean | undefined>;
+
+export interface LoginRequest {
+    email: string;
+    password: string;
+    rememberMe?: boolean;
+}
+
+export interface BookingSummary {
+    totalDays: number;
+    daysUntilPickup: number;
+    daysUntilDropoff: number;
+    canExtend: boolean;
+    isExtended: boolean;
+    isPaid: boolean;
+}
+
+export type ManualBookingRequest = Omit<CreateBookingRequest, 'kvkkAccepted'> & {
+    paymentMethod: 'CASH' | 'POS';
+    isActive?: boolean;
+    totalPrice?: number;
+};
+
+type RequiredCarFields = 'brand' | 'model' | 'year' | 'transmission' | 'fuel' | 'category' |
+    'seats' | 'doors' | 'color' | 'plateNumber' | 'mileage' | 'branchId';
+
+export type CarInput = Pick<AdminCar, RequiredCarFields> &
+    Partial<Omit<AdminCar, RequiredCarFields | 'id' | 'branch' | 'dailyPrice' | 'salePrice'>> & {
+        dailyPrice?: number;
+        salePrice?: number;
+        weeklyPrice?: number;
+        deposit?: number;
+        version?: number;
+    };
+export type InsuranceInput = Omit<UserInsurance, 'id' | 'createdAt' | 'updatedAt' | 'adminRead' | 'user'>;
+export type InsuranceClient = Pick<UserInsurance, 'tcNo' | 'fullName' | 'profession' | 'phone' | 'plate' | 'userId'>;
+export type CreateUserInput = Pick<User, 'name' | 'email' | 'phone' | 'role' | 'companyName' | 'taxNumber' | 'taxOffice' | 'companyAddress' | 'tcNo'> & { password: string; membershipType?: MembershipType };
+
+export interface InsuranceImportResult {
+    insertedCount: number;
+    duplicateCount: number;
+    failedCount: number;
+    failedRows: { rowNumber: number; error: string; rowData: { policyNo: unknown; fullName: unknown } }[];
 }

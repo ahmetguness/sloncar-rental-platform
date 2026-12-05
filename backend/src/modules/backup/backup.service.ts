@@ -96,12 +96,12 @@ async function cleanOldBackups(dbx: Dropbox, basePath: string, keepCount: number
             try {
                 await dbx.filesDeleteV2({ path: folder.path_lower! });
                 Logger.info(`[Backup] Deleted old ${type} backup: ${folder.name}`);
-            } catch (err: any) {
-                Logger.warn(`[Backup] Failed to delete ${folder.name}: ${err.message}`);
+            } catch (err) {
+                Logger.warn(`[Backup] Failed to delete ${folder.name}: ${(err instanceof Error ? err.message : String(err))}`);
             }
         }
-    } catch (err: any) {
-        Logger.warn(`[Backup] Retention cleanup failed: ${err.message}`);
+    } catch (err) {
+        Logger.warn(`[Backup] Retention cleanup failed: ${(err instanceof Error ? err.message : String(err))}`);
     }
 }
 
@@ -274,33 +274,46 @@ async function getLastChangeTimestamp(): Promise<number> {
         'branch', 'car', 'user', 'booking',
         'franchiseApplication', 'franchiseAuditLog', 'insurance', 'actionLog',
         'campaign', 'globalSetting'
-    ];
+    ] as const;
+    const findLatestCreated = {
+        branch: () => prisma.branch.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        car: () => prisma.car.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        user: () => prisma.user.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        booking: () => prisma.booking.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        franchiseApplication: () => prisma.franchiseApplication.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        franchiseAuditLog: () => prisma.franchiseAuditLog.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        insurance: () => prisma.insurance.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        actionLog: () => prisma.actionLog.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+        campaign: () => prisma.campaign.findFirst({ orderBy: { createdAt: 'desc' }, select: { createdAt: true } }),
+    };
+    const findLatestUpdated = {
+        branch: () => prisma.branch.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        car: () => prisma.car.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        user: () => prisma.user.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        booking: () => prisma.booking.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        franchiseApplication: () => prisma.franchiseApplication.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        insurance: () => prisma.insurance.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        campaign: () => prisma.campaign.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+        globalSetting: () => prisma.globalSetting.findFirst({ orderBy: { updatedAt: 'desc' }, select: { updatedAt: true } }),
+    };
     let maxTs = 0;
     for (const table of tables) {
         if (table === 'franchiseAuditLog' || table === 'actionLog') {
-            const foundCreate = await (prisma as any)[table].findFirst({
-                orderBy: { createdAt: 'desc' },
-                select: { createdAt: true },
-            });
+            const foundCreate = await findLatestCreated[table]();
             if (foundCreate?.createdAt) {
                 maxTs = Math.max(maxTs, foundCreate.createdAt.getTime());
             }
             continue;
         }
         try {
-            const foundUpdate = await (prisma as any)[table].findFirst({
-                orderBy: { updatedAt: 'desc' },
-                select: { updatedAt: true },
-            });
+            const foundUpdate = await findLatestUpdated[table]();
             if (foundUpdate?.updatedAt) {
                 maxTs = Math.max(maxTs, foundUpdate.updatedAt.getTime());
             }
         } catch {
+            if (table === 'globalSetting') continue;
             try {
-                const foundCreate = await (prisma as any)[table].findFirst({
-                    orderBy: { createdAt: 'desc' },
-                    select: { createdAt: true },
-                });
+                const foundCreate = await findLatestCreated[table]();
                 if (foundCreate?.createdAt) {
                     maxTs = Math.max(maxTs, foundCreate.createdAt.getTime());
                 }
@@ -313,11 +326,15 @@ async function getLastChangeTimestamp(): Promise<number> {
 }
 
 async function getDatabaseRecordCount(): Promise<number> {
-    const tables = ['car', 'user', 'booking', 'insurance', 'campaign'];
     let totalCount = 0;
-    for (const table of tables) {
-        const count = await (prisma as any)[table].count();
-        totalCount += count;
+    for (const count of [
+        () => prisma.car.count(),
+        () => prisma.user.count(),
+        () => prisma.booking.count(),
+        () => prisma.insurance.count(),
+        () => prisma.campaign.count(),
+    ]) {
+        totalCount += await count();
     }
     return totalCount;
 }
@@ -480,8 +497,8 @@ export async function runBackup(isManual: boolean = false): Promise<{ success: b
         if (!skipCleanup) {
             try {
                 await cleanOldBackups(dbx, backupBasePath, 3, type);
-            } catch (cleanupErr: any) {
-                Logger.warn(`[Backup] Retention cleanup failed: ${cleanupErr.message}`);
+            } catch (cleanupErr) {
+                Logger.warn(`[Backup] Retention cleanup failed: ${(cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr))}`);
             }
         }
 
@@ -497,8 +514,8 @@ export async function runBackup(isManual: boolean = false): Promise<{ success: b
         Logger.info('════════════════════════════════════════════════════════════');
         return { success: true, status: 'SUCCESS', message: successMsg };
 
-    } catch (err: any) {
-        const errorDetail = err.message || String(err);
+    } catch (err) {
+        const errorDetail = (err instanceof Error ? err.message : String(err)) || String(err);
         Logger.error(`[Backup] ❌ Dropbox operation failed: ${errorDetail}`);
         addToHistory({ timestamp: Date.now(), date: new Date().toISOString(), status: 'FAILED', type, message: `Dropbox error: ${errorDetail}` });
         cleanup(tmpDir);

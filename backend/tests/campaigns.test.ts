@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import request from 'supertest';
 import app from '../src/app.js';
 import prisma from '../src/lib/prisma.js';
-import { signToken } from '../src/lib/jwt.js';
+import { issueTestToken } from './session-fixtures.js';
 
 // Mock Prisma
 vi.mock('@prisma/client', async (importOriginal) => {
-    const actual = await importOriginal<any>();
+    const actual = await importOriginal<typeof import('@prisma/client')>();
     return {
         ...actual,
         PrismaClient: vi.fn().mockImplementation(() => ({
@@ -47,13 +47,13 @@ describe('Campaigns Module', () => {
 
     beforeEach(() => {
         vi.resetAllMocks();
-        adminToken = signToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
+        adminToken = issueTestToken({ userId: 'admin-1', email: 'admin@test.com', role: 'ADMIN' });
     });
 
     describe('GET /api/campaigns', () => {
         it('should list active public campaigns', async () => {
             const mockCampaigns = [{ id: '1', title: 'Summer Sale', isActive: true }];
-            (prisma.campaign.findMany as any).mockResolvedValue(mockCampaigns);
+            vi.mocked(prisma.campaign.findMany, { partial: true }).mockResolvedValue(mockCampaigns);
 
             const res = await request(app).get('/api/campaigns');
 
@@ -66,7 +66,7 @@ describe('Campaigns Module', () => {
     describe('ADMIN Endpoints', () => {
         it('should create a campaign as admin', async () => {
             const data = { title: 'New Promo', description: 'Save money', isActive: true };
-            (prisma.campaign.create as any).mockResolvedValue({ id: '2', ...data });
+            vi.mocked(prisma.campaign.create, { partial: true }).mockResolvedValue({ id: '2', ...data });
 
             const res = await request(app)
                 .post('/api/admin/campaigns')

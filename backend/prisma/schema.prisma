@@ -175,7 +175,8 @@ model Car {
 model User {
   id           String   @id @default(uuid())
   email        String   @unique
-  passwordHash String
+  passwordHash   String
+  sessionVersion Int    @default(0)
   name         String
   phone        String?
   role         UserRole @default(USER)
@@ -441,4 +442,11 @@ model GlobalSetting {
   value String
   
   updatedAt DateTime @updatedAt
+}
+
+model SiteVisit {
+  sessionId String @id @db.Uuid
+  ipHash    String @db.VarChar(64)
+
+  @@map("site_visits")
 }

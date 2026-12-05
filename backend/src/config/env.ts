@@ -8,6 +8,9 @@ const envSchema = z.object({
     DATABASE_URL: z.string().url(),
 
     JWT_SECRET: z.string().min(32),
+    VISIT_IP_SECRET: z.string().min(32).optional(),
+    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().optional(),
+    VISIT_PROXY_HOPS: z.coerce.number().int().nonnegative().optional(),
     JWT_EXPIRES_IN: z.string().default('7d'),
 
     CORS_ORIGIN: z.string().default('http://localhost:3001,http://localhost:5173'),

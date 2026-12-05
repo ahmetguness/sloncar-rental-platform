@@ -1,24 +1,24 @@
-"use client";
-import { usePathname, useSearchParams } from 'next/navigation';
+﻿"use client";
+import { useEffect, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { useAppSelector } from '../store/hooks';
+import type { UserRole } from '../services/types';
 
 interface ProtectedRouteProps {
-    allowedRoles?: string[];
+    allowedRoles?: UserRole[];
+    children: ReactNode;
 }
 
-export const ProtectedRoute = ({ allowedRoles }: ProtectedRouteProps) => {
-    const location = usePathname();
-    const { isAuthenticated, user } = useAppSelector((state) => state.auth);
+export const ProtectedRoute = ({ allowedRoles, children }: ProtectedRouteProps) => {
+    const router = useRouter();
+    const { isAuthenticated, user } = useAppSelector(state => state.auth);
+    const redirectTo = !isAuthenticated
+        ? '/admin/login'
+        : allowedRoles && user && !allowedRoles.includes(user.role) ? '/' : null;
 
-    if (!isAuthenticated) {
-        // Redirect to login but save the attempted location
-        return <Navigate to="/admin/login" state={{ from: location }} replace />;
-    }
+    useEffect(() => {
+        if (redirectTo) router.replace(redirectTo);
+    }, [redirectTo, router]);
 
-    if (allowedRoles && user && !allowedRoles.includes(user.role)) {
-        // Role based access control (optional expansion)
-        return <Navigate to="/" replace />; // Or unauthorized page
-    }
-
-    return <Outlet />;
+    return redirectTo ? null : <>{children}</>;
 };

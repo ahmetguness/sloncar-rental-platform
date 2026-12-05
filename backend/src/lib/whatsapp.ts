@@ -1,7 +1,19 @@
 
 import axios from 'axios';
 
+export interface WhatsAppTemplateComponent {
+    type: string;
+    sub_type?: string;
+    index?: string;
+    parameters?: Array<{ type: string; text?: string; [key: string]: unknown }>;
+}
 
+interface WhatsAppErrorBody {
+    error?: {
+        code?: number;
+        message?: string;
+    };
+}
 
 export class WhatsAppService {
     private token: string;
@@ -51,7 +63,7 @@ export class WhatsAppService {
     /**
      * Send a template message
      */
-    async sendTemplateMessage(to: string, templateName: string, languageCode: string = 'tr', components: any[] = []): Promise<boolean> {
+    async sendTemplateMessage(to: string, templateName: string, languageCode: string = 'tr', components: WhatsAppTemplateComponent[] = []): Promise<boolean> {
         if (!this.enabled) {
             console.info('[WhatsApp] Service disabled. Skipping template message.');
             return false;
@@ -81,9 +93,10 @@ export class WhatsAppService {
             const response = await axios.post(url, data, { headers: this.headers });
             console.log(`[WhatsApp] Template '${templateName}' sent to ${formattedTo}. ID: ${response.data.messages[0].id}`);
             return true;
-        } catch (error: any) {
-            const errMsg = error?.response?.data || error.message;
-            const code = error?.response?.data?.error?.code;
+        } catch (error: unknown) {
+            const axiosErr = axios.isAxiosError<WhatsAppErrorBody>(error) ? error : null;
+            const errMsg = axiosErr?.response?.data ?? (error instanceof Error ? error.message : String(error));
+            const code = axiosErr?.response?.data?.error?.code;
 
             if (code === 131030) {
                 console.error(`[WhatsApp] Recipient ${formattedTo} not in allowed list (Sandbox Mode).`);
@@ -135,8 +148,9 @@ export class WhatsAppService {
             const response = await axios.post(url, data, { headers: this.headers });
             console.log(`[WhatsApp] Text message sent to ${formattedTo}. ID: ${response.data.messages[0].id}`);
             return true;
-        } catch (error: any) {
-            const errMsg = error?.response?.data || error.message;
+        } catch (error: unknown) {
+            const axiosErr = axios.isAxiosError<WhatsAppErrorBody>(error) ? error : null;
+            const errMsg = axiosErr?.response?.data ?? (error instanceof Error ? error.message : String(error));
             console.error('[WhatsApp] Text Error:', errMsg);
             // Log to file for debugging
             try {

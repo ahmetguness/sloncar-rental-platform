@@ -53,10 +53,13 @@ export const CarDetail = ({ car }: { car: Car }) => {
                             </div>
 
                             <div className="grid grid-cols-1 gap-3">
-                                <Button className="w-full bg-green-600 hover:bg-green-500 text-white font-black h-16 rounded-2xl flex items-center justify-center gap-3 shadow-[0_10px_40px_-10px_rgba(22,163,74,0.4)] active:scale-95 transition-all">
+                                <a
+                                    href="tel:+902362573232"
+                                    className="w-full bg-green-600 hover:bg-green-500 text-white font-black h-16 rounded-2xl flex items-center justify-center gap-3 shadow-[0_10px_40px_-10px_rgba(22,163,74,0.4)] active:scale-95 transition-all"
+                                >
                                     <Phone className="w-5 h-5" />
                                     <span>Hemen Ara</span>
-                                </Button>
+                                </a>
                                 <Button className="w-full bg-[#F5F5F5] text-[#111111]/50 font-bold h-16 rounded-2xl flex items-center justify-center gap-3 border border-[#E5E5E5] cursor-not-allowed" disabled>
                                     <MessageCircle className="w-5 h-5" />
                                     <span>WhatsApp</span>
